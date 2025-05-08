@@ -245,16 +245,15 @@ tickets_matriz <- tickets %>%
   filter(id_cliente_enc %in% reducido$id_cliente_enc | id_cliente_enc %in% objetivos_clientes) %>% 
   select(id_cliente_enc, cod_est)
 
-dim(tickets_matriz)
 
 tickets_matriz_agrupado <- tickets_matriz %>% 
   group_by(id_cliente_enc, cod_est) %>% 
   summarise(N_compras = n())
 
 df_matriz <- data.frame(pivot_wider(tickets_matriz_agrupado, 
-            names_from = "cod_est", 
-            values_from = "N_compras",
-            names_prefix = "id_"))
+                                    names_from = "cod_est", 
+                                    values_from = "N_compras",
+                                    names_prefix = "id_"))
 dim(df_matriz)
 rownames(df_matriz) <- df_matriz[,1]
 df_matriz <- df_matriz[,-c(1)]
@@ -269,7 +268,13 @@ objetivos_productos <- c(objetivos$objetivo1$obj, objetivos$objetivo3$obj)
 matriz_final <- rrm[,colCounts(rrm) >= 148]
 dim(matriz_final)
 saveRDS(matriz_final, "Datos/Resultados/matriz_final.rds")
-matriz_final <- loadRDS("Datos/Resultados/matriz_final.rds")
+matriz_final <- readRDS("Datos/Resultados/matriz_final.rds")
+
+matriz <- as(matriz_final, "matrix")
+matriz[is.na(matriz)] <- 0
+saveRDS(matriz, "Datos/Resultados/matriz.rds")
+matriz <- readRDS("Datos/Resultados/matriz.rds")
+
 
 # Comprobar que los productos y clientes para los objetivos existan en la matriz
 # Objetivos productos
@@ -332,3 +337,19 @@ getConfusionMatrix(eval_topN[["IBCF_Pearson"]])[[1]]
 getConfusionMatrix(eval_topN[["SVDF_k50"]])[[1]]
 getConfusionMatrix(eval_topN[["SVDF_k100"]])[[1]]
 getConfusionMatrix(eval_topN[["SVDF_k200"]])[[1]]
+
+
+
+
+library(rsparse)
+# Creamos el modelo WRMF -------------------------------------------------------
+modelo_wrmf <- WRMF$new(rank = 10L, lambda = 0.1, feedback = 'implicit')
+modelo_wrmf$fit_transform(matriz, n_iter = 1000L, convergence_tol=0.000001)
+#-------------------------------------------------------------------------------
+#-------------------------------------------------------------------------------
+# Predecir producto que le falta en la compra
+mo1 <- matriz[,str_extract(colnames(matriz), "\\d+") == objetivos$objetivo1$obj, drop = F]
+colnames(mo1) <- str_c("id_", objetivos$objetivo1$obj)
+preds_o1 <- modelo_wrmf$predict(mo1, k=1, not_recommend = mo1)
+preds
+attr(preds,'ids')
