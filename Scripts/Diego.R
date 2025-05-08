@@ -228,6 +228,7 @@ saveRDS(dia_clust, "Datos/Resultados/dia_clust.rds")
 dia_clust <- readRDS("Datos/Resultados/dia_clust.rds")
 
 
+
 summary(compras_por_cliente)
 reducido <- compras_por_cliente %>% 
   # Frecuencia de compra < 60
@@ -241,6 +242,7 @@ reducido <- compras_por_cliente %>%
 
 
 objetivos_clientes <- c(objetivos$objetivo2$obj, objetivos$objetivo4$obj)
+
 tickets_matriz <- tickets %>% 
   filter(id_cliente_enc %in% reducido$id_cliente_enc | id_cliente_enc %in% objetivos_clientes) %>% 
   select(id_cliente_enc, cod_est)
@@ -265,15 +267,24 @@ length(unique(tickets$id_cliente_enc))
 rrm <- as(matriz, "realRatingMatrix")
 summary(colCounts(rrm))
 objetivos_productos <- c(objetivos$objetivo1$obj, objetivos$objetivo3$obj)
-matriz_final <- rrm[,colCounts(rrm) >= 148]
+prods_ultima_compras_clientes_obj4 <- c()
+for (c in objetivos$objetivo4$obj) {
+  tickets_matriz <- tickets %>% 
+    filter(id_cliente_enc == c) %>% 
+    filter(dia == max(dia))
+  
+  tickets_matriz_agrupado <- tickets_matriz %>% 
+    group_by(cod_est) %>% 
+    summarise(dia, N_compras = n()) %>% 
+    select(cod_est, N_compras) %>% 
+    mutate(cod_est = str_c("id_", cod_est))
+  
+  prods_ultima_compras_clientes_obj4 <- c(prods_ultima_compras_clientes_obj4, tickets_matriz_agrupado$cod_est)
+}
+matriz_final <- rrm[,colCounts(rrm) >= 148 | colnames(rrm) %in% prods_ultima_compras_clientes_obj4]
 dim(matriz_final)
 saveRDS(matriz_final, "Datos/Resultados/matriz_final.rds")
 matriz_final <- readRDS("Datos/Resultados/matriz_final.rds")
-
-matriz <- as(matriz_final, "matrix")
-matriz[is.na(matriz)] <- 0
-saveRDS(matriz, "Datos/Resultados/matriz.rds")
-matriz <- readRDS("Datos/Resultados/matriz.rds")
 
 
 # Comprobar que los productos y clientes para los objetivos existan en la matriz
@@ -282,74 +293,5 @@ objetivos$objetivo1$obj %in% str_extract(colnames(matriz_final), "\\d+")
 objetivos$objetivo3$obj %in% str_extract(colnames(matriz_final), "\\d+")
 
 # Objetivos clientes
-objetivos$objetivo2$obj %in% unique(tickets_matriz$id_cliente_enc)
-objetivos$objetivo4$obj %in% unique(tickets_matriz$id_cliente_enc)
-
-
-
-############################### RECOMENDACIONES ################################
-# Estadisticos e histogramas a nivel usuario/item
-max(matriz, na.rm = T); min(matriz, na.rm = T)
-
-rmeans <- rowMeans(matriz_final)
-cmeans <- colMeans(matriz_final)
-
-rcounts <- rowCounts(matriz_final)
-ccounts <- colCounts(matriz_final)
-
-hist(rmeans)
-hist(cmeans)
-hist(rcounts)
-hist(ccounts)
-
-min(rcounts)
-set.seed(12); e <- evaluationScheme(matriz_final, method = "split", train = 0.8, 
-                                    given = 11, goodRating = 1)
-
-algos <- list("random" = list(name = "RANDOM", param = NULL),
-              #"ReRecommend" = list(name = "RERECOMMEND", param= NULL),
-              "UBCF_10nn" = list(name = "UBCF", param = list(nn = 10)), # (nn --> Number of Neighbours)
-              "UBCF_50nn" = list(name = "UBCF", param = list(nn = 50)),
-              "IBCF_Pearson" = list(name = "IBCF", param = list(method = "Pearson")),
-              "SVDF_k50" = list(name = "SVDF",  param = list(k = 50)), # k --> Nº Factores Latentes
-              "SVDF_k100" = list(name = "SVDF",  param = list(k = 100)),
-              "SVDF_k200" = list(name = "SVDF",  param = list(k = 200)))
-
-
-# Realizar predicciones --> ratings / topNList
-algos
-eval_topN <- evaluate(e, algos, type = "topNList", n = c(1,3,5))
-plot(eval_topN,"prec/rec")
-getConfusionMatrix(eval_topN[["random"]])[[1]]
-getConfusionMatrix(eval_topN[["UBCF_10nn"]])[[1]]
-getConfusionMatrix(eval_topN[["UBCF_50nn"]])[[1]]
-getConfusionMatrix(eval_topN[["IBCF_Pearson"]])[[1]]
-getConfusionMatrix(eval_topN[["SVDF_k50"]])[[1]]
-getConfusionMatrix(eval_topN[["SVDF_k100"]])[[1]]
-getConfusionMatrix(eval_topN[["SVDF_k200"]])[[1]]
-
-eval_ratings <- evaluate(e, algos, type = "ratings", n = c(1,3,5))
-plot(eval_ratings,"prec/rec")s
-getConfusionMatrix(eval_topN[["random"]])[[1]]
-getConfusionMatrix(eval_topN[["UBCF_10nn"]])[[1]]
-getConfusionMatrix(eval_topN[["UBCF_50nn"]])[[1]]
-getConfusionMatrix(eval_topN[["IBCF_Pearson"]])[[1]]
-getConfusionMatrix(eval_topN[["SVDF_k50"]])[[1]]
-getConfusionMatrix(eval_topN[["SVDF_k100"]])[[1]]
-getConfusionMatrix(eval_topN[["SVDF_k200"]])[[1]]
-
-
-
-
-library(rsparse)
-# Creamos el modelo WRMF -------------------------------------------------------
-modelo_wrmf <- WRMF$new(rank = 10L, lambda = 0.1, feedback = 'implicit')
-modelo_wrmf$fit_transform(matriz, n_iter = 1000L, convergence_tol=0.000001)
-#-------------------------------------------------------------------------------
-#-------------------------------------------------------------------------------
-# Predecir producto que le falta en la compra
-mo1 <- matriz[,str_extract(colnames(matriz), "\\d+") == objetivos$objetivo1$obj, drop = F]
-colnames(mo1) <- str_c("id_", objetivos$objetivo1$obj)
-preds_o1 <- modelo_wrmf$predict(mo1, k=1, not_recommend = mo1)
-preds
-attr(preds,'ids')
+objetivos$objetivo2$obj %in% rownames(matriz_final)
+objetivos$objetivo4$obj %in% rownames(matriz_final)
