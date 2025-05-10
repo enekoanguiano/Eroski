@@ -5,14 +5,17 @@ library(recommenderlab)
 
 
 
+################################# CARGAR DATOS #################################
 objetivos <- readRDS("Datos/Originales/objetivos.RDS")
 tickets <- readRDS("Datos/Transformados/tickets.RDS")
+maestro <- readRDS("Datos/Originales/maestroestr.RDS")
 matriz_final <- readRDS("Datos/Resultados/matriz_final.rds")
 
 matriz <- as(matriz_final, "matrix")
 matriz[is.na(matriz)] <- 0
 saveRDS(matriz, "Datos/Resultados/matriz.rds")
 matriz <- readRDS("Datos/Resultados/matriz.rds")
+
 
 
 ############################### RECOMENDACIONES ################################
@@ -85,11 +88,9 @@ hist(ccounts)
 
 
 
-
-# OBJETIVO 1
+################################## OBJETIVO 1 ##################################
 id_objetivo1 <- str_c("id_", objetivos$objetivo1$obj)
 tmatriz <- t(matriz)
-#tmatriz <- as(tmatriz, "sparseMatrix")
 
 modelo_wrmf_clientes <- WRMF$new(rank = 10L, lambda = 0.1, feedback = 'implicit')
 modelo_wrmf_clientes$fit_transform(tmatriz, n_iter = 1000L, convergence_tol=0.000001)
@@ -99,10 +100,15 @@ mo1 <- as(mo1, "sparseMatrix")
 
 preds_o1 <- modelo_wrmf_clientes$predict(mo1, k = 10)
 preds_o1
-attr(preds_o1,'ids')
+attr_preds_o1 <- attr(preds_o1,'ids')
+preds_o1_df <- data.frame(id_cliente_enc = as.vector(attr_preds_o1), cod_est = objetivos$objetivo1$obj)
+preds_o1_nombres <- inner_join(preds_o1_df, maestro, by = "cod_est")
+preds_o1_nombres
+saveRDS(preds_o1_nombres, "Datos/Resultados/preds_o1_nombres.RDS")
 
 
-# OBJETIVO 2
+
+################################## OBJETIVO 2 ##################################
 modelo_wrmf_prods <- WRMF$new(rank = 10L, lambda = 0.1, feedback = 'implicit')
 modelo_wrmf_prods$fit_transform(matriz, n_iter = 1000L, convergence_tol=0.000001)
 
@@ -112,11 +118,16 @@ mo2 <- as(mo2,"sparseMatrix")
 
 preds_o2 <- modelo_wrmf_prods$predict(mo2, k = 1, not_recommend = mo2)
 preds_o2
-attr(preds_o2,'ids')
+attr_preds_o2 <- attr(preds_o2,'ids')
+preds_o2_df <- data.frame(id_cliente_enc = rownames(attr_preds_o2), cod_est = attr_preds_o2, row.names = c()) %>% 
+  mutate(cod_est = str_extract(cod_est, "[:digit:]+"))
+preds_o2_nombres <- inner_join(preds_o2_df, maestro, by = "cod_est")
+preds_o2_nombres
+saveRDS(preds_o2_nombres, "Datos/Resultados/preds_o2_nombres.RDS")
 
 
 
-# OBJETIVO 3
+################################## OBJETIVO 3 ##################################
 id_objetivo3 <- str_c("id_", objetivos$objetivo3$obj)
 
 mo3 <- matriz
@@ -126,14 +137,19 @@ excluir <- colnames(mo3)[!colnames(mo3) %in% id_objetivo3]
 
 preds_o3 <- modelo_wrmf_prods$predict(mo3, k = 1, items_exclude = excluir)
 preds_o3
-attr(preds_o3,'ids')
 sum(attr(preds_o3,'ids') %in% id_objetivo3)
 unique(attr(preds_o3,'ids'))
 
+attr_preds_o3 <- attr(preds_o3,'ids')
+preds_o3_df <- data.frame(id_cliente_enc = rownames(attr_preds_o3), cod_est = attr_preds_o3, row.names = c()) %>% 
+  mutate(cod_est = str_extract(cod_est, "[:digit:]+"))
+preds_o3_nombres <- inner_join(preds_o3_df, maestro, by = "cod_est")
+preds_o3_nombres
+saveRDS(preds_o3_nombres, "Datos/Resultados/preds_o3_nombres.RDS")
 
 
 
-# OBJETIVO 4
+################################## OBJETIVO 4 ##################################
 id_objetivo4 <- objetivos$objetivo4$obj
 
 # Creo una lista vacia y en el bucle itero cada usuario del objetivo buscando el
@@ -174,4 +190,9 @@ mo4 <- as(mo4, "sparseMatrix")
 
 preds_o4 <- modelo_wrmf_prods$predict(mo4, k = 1, not_recommend = mo4)
 preds_o4
-attr(preds_o4,'ids')
+attr_preds_o4 <- attr(preds_o4,'ids')
+preds_o4_df <- data.frame(id_cliente_enc = rownames(attr_preds_o4), cod_est = attr_preds_o4, row.names = c()) %>% 
+  mutate(cod_est = str_extract(cod_est, "[:digit:]+"))
+preds_o4_nombres <- inner_join(preds_o4_df, maestro, by = "cod_est")
+preds_o4_nombres
+saveRDS(preds_o4_nombres, "Datos/Resultados/preds_o4_nombres.RDS")
