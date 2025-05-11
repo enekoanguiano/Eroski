@@ -58,7 +58,9 @@ clusters_kmeans <- as.factor(kMeans$cluster)
 inst_clus_kmeans <- table(clusters_kmeans)
 
 df_cluster <- mutate(df_cluster, cluster = clusters_kmeans)
-compras_por_cliente <- mutate(compras_por_cliente, cluster = clusters_kmeans)
+compras_por_cliente_cluster <- mutate(compras_por_cliente, cluster = clusters_kmeans)
+saveRDS(compras_por_cliente_cluster, "Datos/Resultados/compras_por_cliente_cluster.RDS")
+
 
 centroides <- df_cluster %>% 
   group_by(cluster) %>% 
@@ -66,11 +68,11 @@ centroides <- df_cluster %>%
 saveRDS(centroides, "Datos/Resultados/centroides.rds")
 centroides <- readRDS("Datos/Resultados/centroides.rds")
 
-distrib_clusters <- compras_por_cliente %>% 
+distrib_clusters <- compras_por_cliente_cluster %>% 
   group_by(cluster) %>% 
   summarise(n())
 
-prods_tot_clust <- compras_por_cliente %>% 
+prods_tot_clust <- compras_por_cliente_cluster %>% 
   group_by(cluster, articulo_mas_comprado) %>% 
   summarise(N_compras = n()) %>% 
   arrange(desc(N_compras)) %>% 

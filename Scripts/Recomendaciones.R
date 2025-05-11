@@ -10,6 +10,7 @@ objetivos <- readRDS("Datos/Originales/objetivos.RDS")
 tickets <- readRDS("Datos/Transformados/tickets.RDS")
 maestro <- readRDS("Datos/Originales/maestroestr.RDS")
 matriz_final <- readRDS("Datos/Resultados/matriz_final.rds")
+compras_por_cliente_cluster <- readRDS("Datos/Resultados/compras_por_cliente_cluster.RDS")
 
 matriz <- as(matriz_final, "matrix")
 matriz[is.na(matriz)] <- 0
@@ -103,8 +104,9 @@ preds_o1
 attr_preds_o1 <- attr(preds_o1,'ids')
 preds_o1_df <- data.frame(id_cliente_enc = as.vector(attr_preds_o1), cod_est = objetivos$objetivo1$obj)
 preds_o1_nombres <- inner_join(preds_o1_df, maestro, by = "cod_est")
-preds_o1_nombres
-saveRDS(preds_o1_nombres, "Datos/Resultados/preds_o1_nombres.RDS")
+preds_o1_cluster <- inner_join(preds_o1_nombres, compras_por_cliente_cluster, by = "id_cliente_enc")
+preds_o1_cluster
+saveRDS(preds_o1_cluster, "Datos/Resultados/preds_o1_cluster.RDS")
 
 
 
@@ -122,8 +124,9 @@ attr_preds_o2 <- attr(preds_o2,'ids')
 preds_o2_df <- data.frame(id_cliente_enc = rownames(attr_preds_o2), cod_est = attr_preds_o2, row.names = c()) %>% 
   mutate(cod_est = str_extract(cod_est, "[:digit:]+"))
 preds_o2_nombres <- inner_join(preds_o2_df, maestro, by = "cod_est")
-preds_o2_nombres
-saveRDS(preds_o2_nombres, "Datos/Resultados/preds_o2_nombres.RDS")
+preds_o2_cluster <- inner_join(preds_o2_nombres, compras_por_cliente_cluster, by = "id_cliente_enc")
+preds_o2_cluster
+saveRDS(preds_o2_cluster, "Datos/Resultados/preds_o2_cluster.RDS")
 
 
 
@@ -144,8 +147,9 @@ attr_preds_o3 <- attr(preds_o3,'ids')
 preds_o3_df <- data.frame(id_cliente_enc = rownames(attr_preds_o3), cod_est = attr_preds_o3, row.names = c()) %>% 
   mutate(cod_est = str_extract(cod_est, "[:digit:]+"))
 preds_o3_nombres <- inner_join(preds_o3_df, maestro, by = "cod_est")
-preds_o3_nombres
-saveRDS(preds_o3_nombres, "Datos/Resultados/preds_o3_nombres.RDS")
+preds_o3_cluster <- inner_join(preds_o3_nombres, compras_por_cliente_cluster, by = "id_cliente_enc")
+preds_o3_cluster
+saveRDS(preds_o3_cluster, "Datos/Resultados/preds_o3_cluster.RDS")
 
 
 
@@ -194,5 +198,6 @@ attr_preds_o4 <- attr(preds_o4,'ids')
 preds_o4_df <- data.frame(id_cliente_enc = rownames(attr_preds_o4), cod_est = attr_preds_o4, row.names = c()) %>% 
   mutate(cod_est = str_extract(cod_est, "[:digit:]+"))
 preds_o4_nombres <- inner_join(preds_o4_df, maestro, by = "cod_est")
-preds_o4_nombres
-saveRDS(preds_o4_nombres, "Datos/Resultados/preds_o4_nombres.RDS")
+preds_o4_cluster <- inner_join(preds_o4_nombres, compras_por_cliente_cluster, by = "id_cliente_enc")
+preds_o4_cluster
+saveRDS(preds_o4_cluster, "Datos/Resultados/preds_o4_cluster.RDS")
