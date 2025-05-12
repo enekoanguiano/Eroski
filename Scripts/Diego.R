@@ -270,7 +270,7 @@ matriz_final <- rrm[,colCounts(rrm) >= 148]
 dim(matriz_final)
 saveRDS(matriz_final, "Datos/Resultados/matriz_final.rds")
 matriz_final <- loadRDS("Datos/Resultados/matriz_final.rds")
-
+write.csv(matriz_final, "Datos/Resultados/matriz_final.csv", row.names = FALSE)
 # Comprobar que los productos y clientes para los objetivos existan en la matriz
 # Objetivos productos
 objetivos$objetivo1$obj %in% str_extract(colnames(matriz_final), "\\d+")
