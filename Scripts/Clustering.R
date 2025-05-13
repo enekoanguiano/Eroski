@@ -80,7 +80,7 @@ prods_tot_clust <- compras_por_cliente_cluster %>%
 saveRDS(prods_tot_clust, "Datos/Resultados/prods_tot_clust.rds")
 prods_tot_clust <- readRDS("Datos/Resultados/prods_tot_clust.rds")
 
-dia_clust <- compras_por_cliente %>% 
+dia_clust <- compras_por_cliente_cluster %>% 
   group_by(cluster, dia_mas_frecuente) %>% 
   summarise(N_dias = n()) %>% 
   arrange(desc(N_dias)) %>% 
