@@ -39,12 +39,12 @@ saveRDS(preds_o1_cluster, "Datos/Resultados/preds_o1_cluster.RDS")
 
 
 ################################## OBJETIVO 2 ##################################
-modelo_wrmf_prods <- WRMF$new(rank = 10L, lambda = 0.1, feedback = 'implicit')
-modelo_wrmf_prods$fit_transform(matriz, n_iter = 1000L, convergence_tol=0.000001)
-
 id_objetivo2 <- objetivos$objetivo2$obj
 mo2 <- matriz[rownames(matriz) %in% id_objetivo2,]
 mo2 <- as(mo2,"sparseMatrix")
+
+modelo_wrmf_prods <- WRMF$new(rank = 10L, lambda = 0.1, feedback = 'implicit')
+modelo_wrmf_prods$fit_transform(matriz, n_iter = 1000L, convergence_tol=0.000001)
 
 preds_o2 <- modelo_wrmf_prods$predict(mo2, k = 1, not_recommend = mo2)
 preds_o2
