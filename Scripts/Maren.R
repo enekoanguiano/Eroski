@@ -86,7 +86,7 @@ recomendar_productos_nuevos <- function(id_cliente, tickets, matriz, modelo_wrmf
 #* @get /cualquier_producto
 #* @param id_cliente:int ID del cliente
 #* @param n_recomendacione:int Número de recomendaciones deseadas
-#* @response list Lista de productos recomendados
+#* @response Lista de productos recomendados
 function(id_cliente, n_recomendaciones = 1) {
   id_cliente <- as.integer(id_cliente)
   n_recomendaciones <- as.integer(n_recomendaciones)
