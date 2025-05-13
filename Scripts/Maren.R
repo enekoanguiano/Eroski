@@ -7,7 +7,7 @@ library(dplyr)
 library(rsparse)
 library(stringr)
 
-matriz <- read.csv("Datos/Resultados/matriz.csv")
+matriz <- read.csv("../Datos/Resultados/matriz.csv")
 
 tickets <- readRDS("Datos/Transformados/tickets.RDS")
 ################################## FUNCIONES ###################################
