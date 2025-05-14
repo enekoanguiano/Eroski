@@ -6,10 +6,16 @@ library(plumber)
 library(dplyr)
 library(rsparse)
 library(stringr)
+# --> Añadir uno de ejemplo (8291ca9f70c048be9861eb8b9ac4f2d5)
+# N_recomendaciones --> Integer
+# --> Arreglar en la primera funcion que salen dos
+
+
+
 
 matriz <- read.csv("../Datos/Resultados/matriz.csv")
 
-tickets <- readRDS("Datos/Transformados/tickets.RDS")
+tickets <- read.csv("Datos/Transformados/tickets.csv")
 ################################## FUNCIONES ###################################
 
 comprobar_cliente <- function(tickets, id_cliente_enc, n_recomendaciones) {
@@ -78,18 +84,16 @@ recomendar_productos_nuevos <- function(id_cliente, tickets, matriz, modelo_wrmf
 
 ############################### ARQUITECTURA API ###############################
 #* @apiTitle API de Recomendación de Productos Personalizados
-#* @apiDescription Esta API ofrece recomendaciones inteligentes de productos para clientes en función de su historial de compras, utilizando un modelo WRMF (Weighted Regularized Matrix Factorization).  
-#* Incluye dos endpoints principales: uno que recomienda productos relevantes sin importar si ya fueron comprados, y otro que sugiere exclusivamente productos nuevos.  
-#* Ideal para sistemas de fidelización, personalización y marketing predictivo.
+#* @apiDescription Esta API ofrece recomendaciones inteligentes de productos para clientes en función de su historial de compras, utilizando un modelo WRMF (Weighted Regularized Matrix Factorization).  Incluye dos endpoints principales: uno que recomienda productos relevantes sin importar si ya fueron comprados, y otro que sugiere exclusivamente productos nuevos. Ideal para sistemas de fidelización, personalización y marketing predictivo.
 
 
 # Endpoint para obtener productos recomendados sin importar si ya fueron comprados
 #* @get /cualquier_producto
-#* @param id_cliente:int ID del cliente
+#* @param id_cliente:characater ID del cliente
 #* @param n_recomendacione:int Número de recomendaciones deseadas
 #* @response Lista de productos recomendados
 function(id_cliente, n_recomendaciones = 1) {
-  id_cliente <- as.integer(id_cliente)
+  id_cliente <- as.character(id_cliente)
   n_recomendaciones <- as.integer(n_recomendaciones)
   
   if (!comprobar_cliente(tickets, id_cliente, n_recomendaciones)) {
