@@ -15,7 +15,7 @@ library(stringr)
 
 matriz <- read.csv("../Datos/Resultados/matriz.csv")
 
-tickets <- read.csv("Datos/Transformados/tickets.csv")
+tickets <- read.csv("../Datos/Resultados/tickets.csv")
 ################################## FUNCIONES ###################################
 
 comprobar_cliente <- function(tickets, id_cliente_enc, n_recomendaciones) {
@@ -89,10 +89,10 @@ recomendar_productos_nuevos <- function(id_cliente, tickets, matriz, modelo_wrmf
 
 # Endpoint para obtener productos recomendados sin importar si ya fueron comprados
 #* @get /cualquier_producto
-#* @param id_cliente:characater ID del cliente
-#* @param n_recomendacione:int Número de recomendaciones deseadas
+#* @param id_cliente:characater ID del cliente (ejemplo: 8291ca9f70c048be9861eb8b9ac4f2d5)
+#* @param n_recomendaciones:int Número de recomendaciones deseadas
 #* @response Lista de productos recomendados
-function(id_cliente, n_recomendaciones = 1) {
+function(id_cliente = "8291ca9f70c048be9861eb8b9ac4f2d5", n_recomendaciones = 1) {
   id_cliente <- as.character(id_cliente)
   n_recomendaciones <- as.integer(n_recomendaciones)
   
@@ -106,11 +106,11 @@ function(id_cliente, n_recomendaciones = 1) {
 }
 
 #* @get /producto_nuevo
-#* @param id_cliente:int ID del cliente
+#* @param id_cliente:character ID del cliente (ejemplo: 8291ca9f70c048be9861eb8b9ac4f2d5)
 #* @param n_recomendaciones:int Número de recomendaciones deseadas
 #* @response list Lista de productos recomendados que aún no ha comprado
-function(id_cliente, n_recomendaciones = 1) {
-  id_cliente <- as.integer(id_cliente)
+function(id_cliente = "8291ca9f70c048be9861eb8b9ac4f2d5", n_recomendaciones = 1) {
+  id_cliente <- as.character(id_cliente)
   n_recomendaciones <- as.integer(n_recomendaciones)
   
   if (!comprobar_cliente(tickets, id_cliente, n_recomendaciones)) {
