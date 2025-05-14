@@ -6,6 +6,7 @@ library(recommenderlab)
 ################################# CARGAR DATOS #################################
 tickets <- readRDS("Datos/Transformados/tickets.RDS")
 matriz_final <- readRDS("Datos/Resultados/matriz_final.rds")
+matriz <- readRDS("Datos/Resultados/matriz.rds")
 
 dim(matriz)
 
@@ -61,19 +62,3 @@ getConfusionMatrix(eval_topN[["SVDF_k50"]])[[1]]
 getConfusionMatrix(eval_topN[["SVDF_k100"]])[[1]]
 getConfusionMatrix(eval_topN[["SVDF_k200"]])[[1]]
 
-
-
-
-# Creamos el modelo WRMF -------------------------------------------------------
-modelo_wrmf <- WRMF$new(rank = 10L, lambda = 0.1, feedback = 'implicit')
-modelo_wrmf$fit_transform(matriz, n_iter = 1000L, convergence_tol=0.000001)
-#-------------------------------------------------------------------------------
-# Predecir producto que le falta en la compra
-id_objetivo1 <- str_c("id_", objetivos$objetivo1$obj)
-mo1 <- matriz
-mo1[, !(colnames(mo1) %in% id_objetivo1)] <- 0
-mo1 <- as(mo1, "sparseMatrix")
-#mo1 <- matriz[,str_extract(colnames(matriz), "\\d+") %in% objetivos$objetivo1$obj, drop = F]
-preds_o1 <- modelo_wrmf$predict(mo1, k = 10, not_recommend = NULL)
-preds_o1
-attr(preds_o1,'ids')
