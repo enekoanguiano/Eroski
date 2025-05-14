@@ -16,6 +16,8 @@ library(stringr)
 matriz <- read.csv("../Datos/Resultados/matriz.csv")
 
 tickets <- read.csv("../Datos/Resultados/tickets.csv")
+
+
 ################################## FUNCIONES ###################################
 
 comprobar_cliente <- function(tickets, id_cliente_enc, n_recomendaciones) {
@@ -101,7 +103,7 @@ function(id_cliente = "8291ca9f70c048be9861eb8b9ac4f2d5", n_recomendaciones = 1)
     
   }
   
-  resultado <- recomendar_productos_sin_exclusion(id_cliente, tickets, matriz_final, modelo_wrmf_prods, n_recomendaciones)
+  resultado <- recomendar_productos_sin_exclusion(id_cliente, tickets, matriz, modelo_wrmf_prods, n_recomendaciones)
   return(resultado)
 }
 
@@ -118,7 +120,7 @@ function(id_cliente = "8291ca9f70c048be9861eb8b9ac4f2d5", n_recomendaciones = 1)
     
   }
   
-  resultado <- recomendar_productos_nuevos(id_cliente, tickets, matriz_final, modelo_wrmf_prods, n_recomendaciones)
+  resultado <- recomendar_productos_nuevos(id_cliente, tickets, matriz, modelo_wrmf_prods, n_recomendaciones)
   return(resultado)
 }
 
