@@ -18,9 +18,12 @@ dim(matriz)
 rownames(matriz) <- matriz[,1]
 matriz <- matriz[,-c(1)]
 matriz <- as(matriz, "matrix")
+matriz <- as(matriz, "sparseMatrix")
 
 modelo_wrmf_prods <- WRMF$new(rank = 10L, lambda = 0.1, feedback='implicit')    
 modelo_wrmf_prods$fit_transform(matriz, n_iter = 1000L, convergence_tol=0.000001) 
+
+
 
 ################################## FUNCIONES ###################################
 
@@ -41,51 +44,54 @@ comprobar_cliente <- function(tickets, id_cliente_enc, n_recomendaciones) {
 }
 
 #Función para recomendar cualquier producto al cliente, lo haya comprado o no
-recomendar_productos_sin_exclusion <- function(id_cliente, tickets, matriz, modelo_wrmf_prods, n_recomendaciones = 1) {
-  compras_cliente <- tickets %>% 
-    filter(id_cliente_enc == id_cliente) %>% 
-    group_by(cod_est) %>% 
-    summarise(N_compras = n(), .groups = "drop") %>%
-    mutate(cod_est = str_c("id_", cod_est))
+recomendar_producto_cliente <- function(id_cliente_enc, matriz, modelo, maestro, numero_recomendaciones) {
+  
+  preds <- modelo$predict(matriz, k = numero_recomendaciones, not_recommend = matriz)
+  attr_preds <- attr(preds, "ids")
+  
+  preds_df <- data.frame(
+    id_cliente_enc = rownames(attr_preds),
+    cod_est = as.vector(attr_preds),
+    stringsAsFactors = FALSE
+  ) %>%
+    mutate(cod_est = str_extract(cod_est, "[:digit:]+"))
+  
  
-  mo <- matrix(0, ncol = ncol(matriz), nrow = 1)
-  colnames(mo) <- colnames(matriz)
-  rownames(mo) <- id_cliente
+  preds_nombres <- inner_join(preds_df, maestro, by = "cod_est")
   
-  for (prod in compras_cliente$cod_est) {
-    if (prod %in% colnames(mo)) {
-      mo[id_cliente, prod] <- compras_cliente$N_compras[compras_cliente$cod_est == prod]
-    }
-  }
+  preds_cluster <- inner_join(preds_nombres, compras_por_cliente_cluster, by = "id_cliente_enc")
   
-  mo <- as(mo, "sparseMatrix")
+  resultado <- preds_cluster %>%
+    filter(id_cliente_enc == id_cliente_enc) %>%
+    slice_head(n = numero_recomendaciones)
   
-  predicciones <- modelo_wrmf_prods$predict(mo, k = n_recomendaciones, not_recommend = NULL)
-  return(predicciones)
+  return(resultado)
 }
 
 #Función para recomendar un producto que no haya comprado todavia
-recomendar_productos_nuevos <- function(id_cliente, tickets, matriz, modelo_wrmf_prods, n_recomendaciones = 1) {
-  compras_cliente <- tickets %>% 
-    filter(id_cliente_enc == id_cliente) %>% 
-    group_by(cod_est) %>% 
-    summarise(N_compras = n(), .groups = "drop") %>%
-    mutate(cod_est = str_c("id_", cod_est))
-
-  mo <- matrix(0, ncol = ncol(matriz), nrow = 1)
-  colnames(mo) <- colnames(matriz)
-  rownames(mo) <- id_cliente
+recomendar_producto_cliente_no_recomendado <- function(id_cliente_enc, matriz, modelo, maestro, numero_recomendaciones) {
   
-  for (prod in compras_cliente$cod_est) {
-    if (prod %in% colnames(mo)) {
-      mo[id_cliente, prod] <- compras_cliente$N_compras[compras_cliente$cod_est == prod]
-    }
-  }
-
-  mo <- as(mo, "sparseMatrix")
   
-  predicciones <- modelo_wrmf_prods$predict(mo, k = n_recomendaciones, not_recommend = mo)
-  return(predicciones)
+  preds <- modelo$predict(matriz, k = numero_recomendaciones, not_recommend = NULL)
+  attr_preds <- attr(preds, "ids")
+  
+  preds_df <- data.frame(
+    id_cliente_enc = rownames(attr_preds),
+    cod_est = as.vector(attr_preds),
+    stringsAsFactors = FALSE
+  ) %>%
+    mutate(cod_est = str_extract(cod_est, "[:digit:]+"))
+  
+  
+  preds_nombres <- inner_join(preds_df, maestro, by = "cod_est")
+  
+  preds_cluster <- inner_join(preds_nombres, compras_por_cliente_cluster, by = "id_cliente_enc")
+  
+  resultado <- preds_cluster %>%
+    filter(id_cliente_enc == id_cliente_enc) %>%
+    slice_head(n = numero_recomendaciones)
+  
+  return(resultado)
 }
 
 ############################### ARQUITECTURA API ###############################
@@ -104,10 +110,9 @@ function(id_cliente = "8291ca9f70c048be9861eb8b9ac4f2d5", n_recomendaciones = 1)
   
   if (!comprobar_cliente(tickets, id_cliente, n_recomendaciones)) {
     stop(list(message = "ID de cliente no válido o número de recomendaciones excede el número de productos disponibles."))
-    
   }
   
-  resultado <- recomendar_productos_sin_exclusion(id_cliente, tickets, matriz, modelo_wrmf_prods, n_recomendaciones)
+  resultado <- recomendar_producto_cliente(id_cliente, matriz, modelo_wrmf_prods, maestro, n_recomendaciones)
   return(resultado)
 }
 
@@ -121,14 +126,11 @@ function(id_cliente = "8291ca9f70c048be9861eb8b9ac4f2d5", n_recomendaciones = 1)
   
   if (!comprobar_cliente(tickets, id_cliente, n_recomendaciones)) {
     stop(list(message = "ID de cliente no válido o número de recomendaciones excede el número de productos disponibles."))
-    
   }
   
-  resultado <- recomendar_productos_nuevos(id_cliente, tickets, matriz, modelo_wrmf_prods, n_recomendaciones)
+  resultado <- recomendar_producto_cliente_no_recomendado(id_cliente, matriz, modelo_wrmf_prods, maestro, n_recomendaciones)
   return(resultado)
 }
-
-
 
 
 
