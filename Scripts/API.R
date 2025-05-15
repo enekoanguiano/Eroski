@@ -9,7 +9,7 @@ library(stringr)
 library(recommenderlab)
 
 matriz <- read.csv("../Datos/Resultados/matriz.csv")
-str(matriz)
+
 tickets <- read.csv("../Datos/Resultados/tickets.csv")
 
 modelo_wrmf_prods <- WRMF$new(rank = 10L, lambda = 0.1, feedback='implicit')    
