@@ -12,6 +12,11 @@ matriz <- read.csv("../Datos/Resultados/matriz.csv")
 
 tickets <- read.csv("../Datos/Resultados/tickets.csv")
 
+dim(matriz)
+rownames(matriz) <- matriz[,1]
+matriz <- matriz[,-c(1)]
+matriz <- as(matriz, "matrix")
+
 modelo_wrmf_prods <- WRMF$new(rank = 10L, lambda = 0.1, feedback='implicit')    
 modelo_wrmf_prods$fit_transform(matriz, n_iter = 1000L, convergence_tol=0.000001) 
 
