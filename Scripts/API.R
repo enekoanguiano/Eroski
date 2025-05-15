@@ -7,15 +7,9 @@ library(dplyr)
 library(rsparse)
 library(stringr)
 library(recommenderlab)
-# --> Añadir uno de ejemplo (8291ca9f70c048be9861eb8b9ac4f2d5)
-# N_recomendaciones --> Integer
-# --> Arreglar en la primera funcion que salen dos
-
-
-
 
 matriz <- read.csv("../Datos/Resultados/matriz.csv")
-
+str(matriz)
 tickets <- read.csv("../Datos/Resultados/tickets.csv")
 
 modelo_wrmf_prods <- WRMF$new(rank = 10L, lambda = 0.1, feedback='implicit')    
