@@ -12,6 +12,8 @@ matriz <- read.csv("../Datos/Resultados/matriz.csv")
 
 tickets <- read.csv("../Datos/Resultados/tickets.csv")
 
+maestro<- read.csv("../Datos/Originales/maestroestr.csv")
+
 dim(matriz)
 rownames(matriz) <- matriz[,1]
 matriz <- matriz[,-c(1)]
