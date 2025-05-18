@@ -1,4 +1,5 @@
 library(dplyr)
+library(tidyr)
 library(ggplot2)
 library(recommenderlab)
 
@@ -8,8 +9,6 @@ library(recommenderlab)
 tickets <- readRDS("Datos/Transformados/tickets.RDS")
 matriz_final <- readRDS("Datos/Resultados/matriz_final.rds")
 matriz <- readRDS("Datos/Resultados/matriz.rds")
-
-dim(matriz)
 
 
 
@@ -28,9 +27,12 @@ hist(cmeans)
 hist(rcounts)
 hist(ccounts)
 
+
 # REDUCIR MÁS LA DIMENSIONALIDAD PARA COMPARAR ALGORITMOS:
+dim(matriz_final)
 matriz_red <- matriz_final[rowCounts(matriz_final) > 75,]
 matriz_red <- matriz_red[,colCounts(matriz_final) > 300]
+dim(matriz_red)
 
 rmeans_red <- rowMeans(matriz_red)
 cmeans_red <- colMeans(matriz_red)
@@ -58,8 +60,10 @@ algos <- list("random" = list(name = "RANDOM", param = NULL),
 
 # Realizar predicciones --> ratings / topNList
 algos
-eval_topN <- evaluate(e, algos, type = "topNList", n = c(1,3,5))
-saveRDS(eval_topN, "Datos/Resultados/eval_topN.rds")
+eval_topN <- readRDS("Datos/Resultados/eval_topN.rds")
+#eval_topN <- evaluate(e, algos, type = "topNList", n = c(1,3,5))
+#saveRDS(eval_topN, "Datos/Resultados/eval_topN.rds")
+
 plot(eval_topN, "prec/rec")
 getConfusionMatrix(eval_topN[["random"]])[[1]]
 getConfusionMatrix(eval_topN[["UBCF_10nn"]])[[1]]
@@ -69,13 +73,82 @@ getConfusionMatrix(eval_topN[["SVDF_k5"]])[[1]]
 getConfusionMatrix(eval_topN[["SVDF_k10"]])[[1]]
 getConfusionMatrix(eval_topN[["SVDF_k20"]])[[1]]
 
-eval_ratings <- evaluate(e, algos, type = "ratings", n = c(1,3,5))
-saveRDS(eval_ratings, "Datos/Resultados/eval_ratings.rds")
+
+eval_a_df <- function(eval_list) {
+  dfs <- list()
+  algs <- names(eval_list)
+  
+  for (i in seq_along(eval_list)) {
+    df <- as.data.frame(getConfusionMatrix(eval_list[[i]])[[1]])
+    df$algoritmo <- algs[i]
+    dfs[[i]] <- df
+  }
+  
+  df_combinado <- do.call(rbind, dfs)
+  
+  df_combinado <- df_combinado[, c("algoritmo", setdiff(names(df_combinado), "algoritmo"))]
+  
+  return(df_combinado)
+}
+
+df_eval_topN <- eval_a_df(eval_topN)
+df_eval_topN$algoritmo <- factor(df_eval_topN$algoritmo, levels = unique(df_eval_topN$algoritmo))
+
+ggplot(df_eval_topN, aes(x = recall, y = precision)) +
+  geom_line(aes(color = algoritmo), size = 0.57) +
+  geom_point(aes(color = algoritmo, shape = algoritmo), size = 2.8) +
+  labs(
+    title = "Curva Precision-Recall por Algoritmo",
+    x = "Recall",
+    y = "Precision",
+    color = "Algoritmo",
+    shape = "Algoritmo"
+  ) +
+  scale_shape_manual(values = 1:length(unique(df_eval_topN$algoritmo))) +
+  theme(
+    plot.title = element_text(hjust = 0.5, face = "bold"),
+    axis.title = element_text(face = "bold")
+  )
+
+
+
+
+
+
+eval_ratings <- readRDS("Datos/Resultados/eval_ratings.rds")
+#eval_ratings <- evaluate(e, algos, type = "ratings", n = c(1,3,5))
+#saveRDS(eval_ratings, "Datos/Resultados/eval_ratings.rds")
+
 plot(eval_ratings, "prec/rec")
-getConfusionMatrix(eval_topN[["random"]])[[1]]
-getConfusionMatrix(eval_topN[["UBCF_10nn"]])[[1]]
-getConfusionMatrix(eval_topN[["UBCF_50nn"]])[[1]]
-getConfusionMatrix(eval_topN[["IBCF_Pearson"]])[[1]]
-getConfusionMatrix(eval_topN[["SVDF_k5"]])[[1]]
-getConfusionMatrix(eval_topN[["SVDF_k10"]])[[1]]
-getConfusionMatrix(eval_topN[["SVDF_k20"]])[[1]]
+getConfusionMatrix(eval_ratings[["random"]])[[1]]
+getConfusionMatrix(eval_ratings[["UBCF_10nn"]])[[1]]
+getConfusionMatrix(eval_ratings[["UBCF_50nn"]])[[1]]
+getConfusionMatrix(eval_ratings[["IBCF_Pearson"]])[[1]]
+getConfusionMatrix(eval_ratings[["SVDF_k5"]])[[1]]
+getConfusionMatrix(eval_ratings[["SVDF_k10"]])[[1]]
+getConfusionMatrix(eval_ratings[["SVDF_k20"]])[[1]]
+
+
+df_eval_ratings <- eval_a_df(eval_ratings)
+df_eval_ratings$algoritmo <- factor(df_eval_ratings$algoritmo, levels = df_eval_ratings$algoritmo)
+df_long <- pivot_longer(
+  data = df_eval_ratings, 
+  cols = c(RMSE, MSE, MAE), 
+  names_to = "indicador", 
+  values_to = "valor"
+)
+
+ggplot(df_long, aes(x = algoritmo, y = valor, fill = algoritmo)) +
+  geom_col(width = 0.7) +
+  facet_wrap(~ indicador, scales = "free_y", nrow = 1) +
+  labs(
+    title = "Comparación de Métricas por Algoritmo",
+    x = "Algoritmo",
+    y = "Valor"
+  ) +
+  theme(
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    strip.text = element_text(face = "bold"),
+    legend.position = "none"
+  )

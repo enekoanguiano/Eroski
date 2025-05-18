@@ -129,3 +129,13 @@ preds_o4_nombres <- inner_join(preds_o4_df, maestro, by = "cod_est")
 preds_o4_cluster <- inner_join(preds_o4_nombres, compras_por_cliente_cluster, by = "id_cliente_enc")
 preds_o4_cluster
 saveRDS(preds_o4_cluster, "Datos/Resultados/preds_o4_cluster.RDS")
+
+
+
+
+
+# Ver historial de compras para los clientes y justificarlos, productos iguales
+# y similares
+
+
+# Mirar lo de implicito en las recomendaciones (cuantas veces lo ha comprado)
