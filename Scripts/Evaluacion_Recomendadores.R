@@ -22,10 +22,20 @@ cmeans <- colMeans(matriz_final)
 rcounts <- rowCounts(matriz_final)
 ccounts <- colCounts(matriz_final)
 
-hist(rmeans)
-hist(cmeans)
-hist(rcounts)
-hist(ccounts)
+crear_histograma <- function(datos, titulo = "Histograma", xlab = "Valor", ylab = "Frecuencia", bins = 10) {
+  df <- data.frame(valor = datos)
+
+  ggplot(df, aes(x = valor)) +
+    geom_histogram(bins = bins, fill = "#DAC4F7", color = "black", alpha = 0.7) +
+    labs(title = titulo, x = xlab, y = ylab) +
+    theme_minimal()
+}
+
+#########################  HISTOGRAMAS #######################
+crear_histograma(rmeans, titulo = "Promedios por Usuario", xlab = "Promedio", ylab = "Cantidad de Usuarios")
+crear_histograma(cmeans, titulo = "Promedios por Item", xlab = "Promedio", ylab = "Cantidad de Items")
+crear_histograma(rcounts, titulo = "Conteo por Usuario", xlab = "Número de Items", ylab = "Cantidad de Usuarios")
+crear_histograma(ccounts, titulo = "Conteo por Item", xlab = "Número de Usuarios", ylab = "Cantidad de Items")
 
 
 # REDUCIR MÁS LA DIMENSIONALIDAD PARA COMPARAR ALGORITMOS:
@@ -40,10 +50,28 @@ cmeans_red <- colMeans(matriz_red)
 rcounts_red <- rowCounts(matriz_red)
 ccounts_red <- colCounts(matriz_red)
 
-hist(rmeans_red)
-hist(cmeans_red)
-hist(rcounts_red)
-hist(ccounts_red)
+#########################  HISTOGRAMAS REDUCIDOS #######################
+crear_histograma(rmeans_red, 
+                 titulo = "Promedios por Usuario (Reducido)", 
+                 xlab = "Promedio", 
+                 ylab = "Cantidad de Usuarios")
+
+crear_histograma(cmeans_red, 
+                 titulo = "Promedios por Item (Reducido)", 
+                 xlab = "Promedio", 
+                 ylab = "Cantidad de Items")
+
+crear_histograma(rcounts_red, 
+                 titulo = "Conteo por Usuario (Reducido)", 
+                 xlab = "Número de Items", 
+                 ylab = "Cantidad de Usuarios")
+
+crear_histograma(ccounts_red, 
+                 titulo = "Conteo por Item (Reducido)", 
+                 xlab = "Número de Usuarios", 
+                 ylab = "Cantidad de Items")
+
+######################################
 
 min(rcounts_red)
 set.seed(12); e <- evaluationScheme(matriz_red, method = "split", train = 0.8,
