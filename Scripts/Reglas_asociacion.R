@@ -54,3 +54,5 @@ inspect(head(reglas, 10))
 inspect(reglas)
 
 reglas_df <- as(reglas, "data.frame")
+rules<- reglas_df$rules
+rules
