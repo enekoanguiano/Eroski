@@ -4,13 +4,9 @@ library(foreign)
 library(stringr)
 library(lubridate)
 
-
-
 matriz <- readRDS("Datos/Resultados/matriz.rds")
 tickets <- readRDS("Datos/Transformados/tickets.RDS")
 maestro <- readRDS("Datos/Originales/maestroestr.RDS")
-
-
 
 tickets_filtrado <- tickets %>% 
   filter(cod_est %in% str_extract(colnames(matriz), "[:digit:]+")) %>% 
