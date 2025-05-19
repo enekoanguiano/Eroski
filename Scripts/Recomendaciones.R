@@ -18,6 +18,7 @@ matriz[is.na(matriz)] <- 0
 
 
 ################################## OBJETIVO 1 ##################################
+# Item concreto a los 10 mejores clientes para el mismo; comprado o no
 id_objetivo1 <- str_c("id_", objetivos$objetivo1$obj)
 tmatriz <- t(matriz)
 
@@ -39,6 +40,7 @@ saveRDS(preds_o1_cluster, "Datos/Resultados/preds_o1_cluster.RDS")
 
 
 ################################## OBJETIVO 2 ##################################
+# Producto no comprado para 10 clientes determinados
 id_objetivo2 <- objetivos$objetivo2$obj
 mo2 <- matriz[rownames(matriz) %in% id_objetivo2,]
 mo2 <- as(mo2,"sparseMatrix")
@@ -59,6 +61,7 @@ saveRDS(preds_o2_cluster, "Datos/Resultados/preds_o2_cluster.RDS")
 
 
 ################################## OBJETIVO 3 ##################################
+# A cada cliente uno de 20 productos dados
 id_objetivo3 <- str_c("id_", objetivos$objetivo3$obj)
 
 mo3 <- matriz
@@ -82,6 +85,7 @@ saveRDS(preds_o3_cluster, "Datos/Resultados/preds_o3_cluster.RDS")
 
 
 ################################## OBJETIVO 4 ##################################
+# Prodcuto olvidado en la ultima compra de cada uno de los 10 clientes dados
 id_objetivo4 <- objetivos$objetivo4$obj
 
 # Creo una lista vacia y en el bucle itero cada usuario del objetivo buscando el
@@ -129,13 +133,3 @@ preds_o4_nombres <- inner_join(preds_o4_df, maestro, by = "cod_est")
 preds_o4_cluster <- inner_join(preds_o4_nombres, compras_por_cliente_cluster, by = "id_cliente_enc")
 preds_o4_cluster
 saveRDS(preds_o4_cluster, "Datos/Resultados/preds_o4_cluster.RDS")
-
-
-
-
-
-# Ver historial de compras para los clientes y justificarlos, productos iguales
-# y similares
-
-
-# Mirar lo de implicito en las recomendaciones (cuantas veces lo ha comprado)
