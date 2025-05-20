@@ -87,15 +87,28 @@ ui <- fluidPage(
         tabPanel("🤖 Agrupamiento",
                  tabsetPanel(
                    tabPanel("🌐 Visualización 3D", downloadButton("descargar_3D", "Descargar 📥"), plotlyOutput("grafico3D", height = "600px")),
-                   tabPanel("🌐 Radar por Cluster", downloadButton("descargar_cluster", "Descargar 📥"), plotOutput("graficoRadarCluster"))
+                   tabPanel("🌐 Radar por Cluster", downloadButton("descargar_cluster", "Descargar 📥"), plotOutput("graficoRadarCluster", height = "600px", width = "100%"), br(), uiOutput("textoRadarCluster"))
                  )
         ),
         tabPanel("📋 Tabla de clientes filtrados", DTOutput("tablaClientes")),
-        tabPanel("🔎 Detalle de cliente", uiOutput("detalleCliente"))
+        tabPanel("🔎 Detalle de cliente", uiOutput("detalleCliente")),
+        
+        # Nueva pestaña añadida
+        tabPanel("🧠 Evaluación algoritmos recomendación",
+                 tabsetPanel(
+                   tabPanel("📈 Precision-Recall", 
+                            downloadButton("descargar_precision_recall", "Descargar 📥"), 
+                            plotOutput("plotPrecisionRecall")),
+                   tabPanel("📉 Indicadores error", 
+                            downloadButton("descargar_indicadores_error", "Descargar 📥"), 
+                            plotOutput("plotIndicadoresError"))
+                 )
+        )
       )
     )
   )
 )
+
 
 # ======================
 # SERVIDOR
@@ -170,12 +183,11 @@ server <- function(input, output, session) {
   output$scatterPlotFrecuencia <- renderPlot({
     df <- datos_filtrados()
     cliente_info <- cliente_datos()
-    validate(need(nrow(df) > 0, "⚠️ No hay datos para mostrar."))
+    validate(need(nrow(df) > 0, "⚠ No hay datos para mostrar."))
     p <- ggplot(df, aes(x = frecuencia_compra, fill = frecuencia_rango)) +
-      geom_histogram(binwidth = 2, color = "black", alpha = 0.7) +
-      scale_fill_manual(values = paleta_colores) +
+      geom_histogram(binwidth = 2, fill = "red", color = "red", alpha = 0.7) +
       labs(title = "📊 Distribución de Frecuencia de Compra", x = "Frecuencia", y = "Número de Clientes", fill = "Rango") +
-      theme_minimal()
+      theme_minimal()+ theme(legend.position = "none")
     if (!is.null(cliente_info)) p <- p + geom_vline(xintercept = cliente_info$frecuencia_compra, color = "red", linetype = "dashed")
     p
   })
@@ -197,20 +209,22 @@ server <- function(input, output, session) {
     }
     
     p <- ggplot(data_filtrada, aes(x = promedio_articulos_por_compra)) +
-      geom_histogram(fill = paleta_colores[5], bins = 30, alpha = 0.8) +
+      geom_histogram(aes(y = ..density..), fill = paleta_colores[2], bins = 30, alpha = 0.8) +  # Normaliza para superponer densidad
+      geom_density(color = "black", size = 1.2, adjust = 1.2) +  # Línea suavizada encima
       labs(
         title = "Distribución del Promedio de Artículos por Compra",
         x = "Promedio de artículos por compra",
-        y = "Número de clientes"
+        y = "Densidad"
       ) +
       theme_minimal()
     
     if (!is.na(cliente_valor) && length(cliente_valor) > 0) {
-      p <- p + geom_vline(xintercept = cliente_valor, color = paleta_colores[2], linetype = "solid", size = 1.2)
+      p <- p + geom_vline(xintercept = cliente_valor, color = paleta_colores[1], linetype = "dashed", size = 1.2)
     }
     
     p
   })
+  
   
   output$graficoRangoArticulos <- renderPlot({
     data_filtrada <- data %>%
@@ -220,27 +234,37 @@ server <- function(input, output, session) {
         articulos_rango %in% input$articulos_cat
       )
     
-    cliente_rango <- if (input$cliente != "Ninguno") {
+    cliente_valor <- if (input$cliente != "Ninguno") {
       data %>%
         filter(paste0("Cliente ", cliente_num, " (ID: ", id_cliente_enc, ")") == input$cliente) %>%
-        pull(articulos_rango)
+        pull(articulos_diferentes)
     } else {
       NA
     }
     
-    ggplot(data_filtrada, aes(x = articulos_rango, fill = articulos_rango == cliente_rango)) +
-      geom_bar(alpha = 0.9) +
-      scale_fill_manual(
-        values = c("TRUE" = paleta_colores[1], "FALSE" = paleta_colores[2]),
-        guide = FALSE
-      ) +
+    max_valor <- max(data_filtrada$articulos_diferentes, na.rm = TRUE)
+    limite_superior <- max_valor * 1.2  # Aumentamos 20% el tope del eje Y
+    
+    p <- ggplot(data_filtrada, aes(x = "", y = articulos_diferentes)) +
+      geom_boxplot(fill = paleta_colores[2], alpha = 0.7, width = 0.3) +
+      coord_cartesian(ylim = c(0, 400)) +  # Ajusta el eje Y
       labs(
-        title = "Distribución de Clientes por Rango de Artículos Diferentes",
-        x = "Rango de artículos diferentes",
-        y = "Número de clientes"
+        title = "Distribución de Artículos Diferentes Comprados",
+        x = NULL,
+        y = "Cantidad de artículos diferentes"
       ) +
-      theme_minimal()
+      theme_minimal(base_size = 14)  # texto un poco más grande
+    
+    if (!is.na(cliente_valor) && length(cliente_valor) > 0) {
+      p <- p + geom_point(aes(x = "", y = cliente_valor),
+                          color = paleta_colores[1],
+                          size = 4,
+                          shape = 18)
+    }
+    
+    p
   })
+  
   
   output$graficoProductos <- renderPlot({
     df <- cliente_datos()
@@ -324,6 +348,19 @@ server <- function(input, output, session) {
            col = paleta_colores[1:nrow(df)],
            lty = 1, lwd = 3, bty = "n")
   })
+  
+  output$textoRadarCluster <- renderUI({
+    HTML("
+    <div style='padding-top:10px;'>
+      <h5>📌 Interpretación:</h5>
+      <ul>
+        <li><b>Frecuencia:</b> Número de veces que el cliente compra en un periodo.</li>
+        <li><b>Promedio:</b> Cantidad media de artículos comprados por compra</li>
+        <li><b>Artículos:</b> Diversidad de productos distintos comprados.</li>
+        </div>
+  ")
+  })
+  
   
   output$grafico3D <- renderPlotly({
     df <- datos_clusterizados()
@@ -516,3 +553,9 @@ server <- function(input, output, session) {
 # EJECUCIÓN DE LA APP
 # ======================
 shinyApp(ui, server)
+
+
+
+# Evaluacion algoritmos recomendacion
+# -- Precision-Recall - 1 Grafico
+# -- Indicadores error -1 Grafico
