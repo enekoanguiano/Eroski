@@ -7,7 +7,7 @@ library(rsparse)
 ################################# CARGAR DATOS #################################
 objetivos <- readRDS("Datos/Originales/objetivos.RDS")
 tickets <- readRDS("Datos/Transformados/tickets.RDS")
-maestro <- readRDS("Datos/Originales/maestroestr.RDS")
+maestro <- readRDS("Datos/Transformados/maestroestr.RDS")
 matriz_final <- readRDS("Datos/Resultados/matriz_final.rds")
 compras_por_cliente_cluster <- readRDS("Datos/Resultados/compras_por_cliente_cluster.RDS")
 
@@ -43,7 +43,7 @@ mo1 <- as(mo1, "sparseMatrix")
 set.seed(12); preds_o1 <- modelo_wrmf_clientes$predict(mo1, k = 10)
 preds_o1
 attr_preds_o1 <- attr(preds_o1,'ids')
-preds_o1_df <- data.frame(id_cliente_enc = as.vector(attr_preds_o1), cod_est = objetivos$objetivo1$obj)
+preds_o1_df <- data.frame(id_cliente_enc = as.vector(attr_preds_o1), cod_est = id_objetivo1)
 preds_o1_nombres <- inner_join(preds_o1_df, maestro, by = "cod_est")
 preds_o1_cluster <- inner_join(preds_o1_nombres, compras_por_cliente_cluster, by = "id_cliente_enc")
 preds_o1_cluster
@@ -61,15 +61,16 @@ items_sim_o1_index <- item_emb_t %*% item_emb_t[rownames(item_emb_t) == id_objet
 
 items_sim_o1 <- rownames(item_emb_t)[items_sim_o1_index$ix]
 df_items_sim_o1 <- data.frame(cod_est = items_sim_o1) %>% 
-  mutate(cod_est = str_extract(cod_est, "[:digit:]+")) %>% 
   inner_join(maestro, by = "cod_est") %>% 
-  head(15)
+  head(20)
 
-for (c in preds_o1_cluster$id_cliente_enc[1]) {
+lista_parecidos_comprados <- list()
+for (c in preds_o1_cluster$id_cliente_enc) {
   comprados <- colnames(t(tmatriz))[as.logical(t(tmatriz)[rownames(t(tmatriz)) == c,])]
-  parecidos_comprados <- comprados[comprados %in% paste0("id_", df_items_sim_o1$cod_est)]
-  print(maestro[maestrocod_est %in% str_extract(parecidos_comprados, "[:digit:]+"), "descripcion"])
+  parecidos_comprados <- comprados[comprados %in% df_items_sim_o1$cod_est]
+  lista_parecidos_comprados[[c]] <- maestro[maestro$cod_est %in% parecidos_comprados, "descripcion"]
 }
+lista_parecidos_comprados[[9]] # EJEMPLO PARA LA PRESENTACION
 
 
 
@@ -80,19 +81,14 @@ mo2 <- sparse_matriz_bin[rownames(sparse_matriz_bin) %in% id_objetivo2,]
 
 set.seed(12); modelo_wrmf_prods <- WRMF$new(rank = 5L, lambda = 0.1, feedback = 'implicit')
 set.seed(12); user_emb <- modelo_wrmf_prods$fit_transform(sparse_matriz_bin, n_iter = 1000L, convergence_tol=0.000001)
-#sim_u2 <- similarity(as(user_emb, "realRatingMatrix"))
-
 item_emb <- modelo_wrmf_prods$components
-#sim_i <- similarity(as(item_emb, "realRatingMatrix"), which="items")
 
 
 # RECOMENDACIONES CON PREDICT
 set.seed(12); preds_o2 <- modelo_wrmf_prods$predict(mo2, k = 1, not_recommend = mo2)
-#set.seed(12); preds_o2 <- modelo_wrmf_prods$predict(mo2, k = 1, not_recommend = NULL)
 preds_o2
 attr_preds_o2 <- attr(preds_o2,'ids')
-preds_o2_df <- data.frame(id_cliente_enc = rownames(attr_preds_o2), cod_est = attr_preds_o2, row.names = c()) %>% 
-  mutate(cod_est = str_extract(cod_est, "[:digit:]+"))
+preds_o2_df <- data.frame(id_cliente_enc = rownames(attr_preds_o2), cod_est = attr_preds_o2, row.names = c())
 preds_o2_nombres <- inner_join(preds_o2_df, maestro, by = "cod_est")
 preds_o2_cluster <- inner_join(preds_o2_nombres, compras_por_cliente_cluster, by = "id_cliente_enc")
 preds_o2_cluster
@@ -112,7 +108,7 @@ comprobar_preds <- function(u, v, mo, preds, rerecommend) {
     }
     item <- colnames(just_c)[max.col(just_c)]
     
-    pred <- paste0("id_", preds[preds$id_cliente_enc == c, "cod_est"])
+    pred <- preds[preds$id_cliente_enc == c, "cod_est"]
     
     comprobaciones <- c(comprobaciones, pred == item)
   }
@@ -125,6 +121,7 @@ just_o2 <- comprobar_preds(user_emb[rownames(user_emb) %in% id_objetivo2,],
                 mo2,
                 preds_o2_cluster,
                 F)
+just_o2
 # Todas coinciden
 saveRDS(preds_o2_cluster, "Datos/Resultados/preds_o2_cluster.RDS")
 
@@ -134,8 +131,7 @@ saveRDS(preds_o2_cluster, "Datos/Resultados/preds_o2_cluster.RDS")
 # A cada cliente uno de 20 productos dados
 id_objetivo3 <- str_c("id_", objetivos$objetivo3$obj)
 
-mo3 <- matriz
-mo3 <- as(mo3, "sparseMatrix")
+mo3 <- sparse_matriz_bin
 
 excluir <- colnames(mo3)[!colnames(mo3) %in% id_objetivo3]
 
@@ -146,8 +142,7 @@ sum(attr(preds_o3,'ids') %in% id_objetivo3)
 unique(attr(preds_o3,'ids'))
 
 attr_preds_o3 <- attr(preds_o3,'ids')
-preds_o3_df <- data.frame(id_cliente_enc = rownames(attr_preds_o3), cod_est = attr_preds_o3, row.names = c()) %>% 
-  mutate(cod_est = str_extract(cod_est, "[:digit:]+"))
+preds_o3_df <- data.frame(id_cliente_enc = rownames(attr_preds_o3), cod_est = attr_preds_o3, row.names = c())
 preds_o3_nombres <- inner_join(preds_o3_df, maestro, by = "cod_est")
 preds_o3_cluster <- inner_join(preds_o3_nombres, compras_por_cliente_cluster, by = "id_cliente_enc")
 preds_o3_cluster
@@ -161,6 +156,8 @@ just_o3 <- comprobar_preds(user_emb,
                 T)
 sum(just_o3); sum(!just_o3) # Hay ~3000 que no y ~24000 que si coinciden
 saveRDS(preds_o3_cluster, "Datos/Resultados/preds_o3_cluster.RDS")
+
+# Mirar similitud de sus productos con el recomendado
 
 
 
@@ -180,16 +177,15 @@ for (c in id_objetivo4) {
   tickets_matriz_agrupado <- tickets_matriz %>% 
     group_by(cod_est) %>% 
     summarise(dia, N_compras = n()) %>% 
-    select(cod_est, N_compras) %>% 
-    mutate(cod_est = str_c("id_", cod_est))
+    select(cod_est, N_compras)
   
   ultimas_compras[[c]] <- tickets_matriz_agrupado
 }
 
 # Creo una matriz vacia con las mismas columnas que se ha entrenado el modelo
 # y le pongo los nombres de las columnas y filas que les corresponden
-mo4 <- matrix(0, ncol = ncol(matriz), nrow = length(id_objetivo4))
-colnames(mo4) <- colnames(matriz)
+mo4 <- matrix(0, ncol = ncol(sparse_matriz_bin), nrow = length(id_objetivo4))
+colnames(mo4) <- colnames(sparse_matriz_bin)
 rownames(mo4) <- id_objetivo4
 
 # Con un for hago que para cada cliente y para cada producto comprado, ponga en
@@ -208,8 +204,7 @@ mo4 <- as(mo4, "sparseMatrix")
 preds_o4 <- modelo_wrmf_prods$predict(mo4, k = 1, not_recommend = mo4)
 preds_o4
 attr_preds_o4 <- attr(preds_o4,'ids')
-preds_o4_df <- data.frame(id_cliente_enc = rownames(attr_preds_o4), cod_est = attr_preds_o4, row.names = c()) %>% 
-  mutate(cod_est = str_extract(cod_est, "[:digit:]+"))
+preds_o4_df <- data.frame(id_cliente_enc = rownames(attr_preds_o4), cod_est = attr_preds_o4, row.names = c())
 preds_o4_nombres <- inner_join(preds_o4_df, maestro, by = "cod_est")
 preds_o4_cluster <- inner_join(preds_o4_nombres, compras_por_cliente_cluster, by = "id_cliente_enc")
 preds_o4_cluster
@@ -223,8 +218,5 @@ just_o4 <- comprobar_preds(user_emb[rownames(user_emb) %in% id_objetivo4,],
 sum(just_o4); sum(!just_o4)
 saveRDS(preds_o4_cluster, "Datos/Resultados/preds_o4_cluster.RDS")
 
-
-
-
-# Ver historial de compras para los clientes y justificarlos, productos iguales
-# y similares
+# Mirar items de ultima compra --> Calcular similaridad
+# Mirar si los items recomendados los han comprado previamente alguna vez
