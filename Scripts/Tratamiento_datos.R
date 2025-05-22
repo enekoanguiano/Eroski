@@ -47,44 +47,44 @@ tickets_unicos <- tickets_agrupados %>%
 tickets_dupes <- setdiff(tickets_agrupados, tickets_unicos)
 sum(tickets_dupes$num_ticket %in% tickets_unicos$num_ticket)
 
-cods_disponibles <- setdiff(c(10000:99999), tickets_unicos$num_ticket)
-tickets_dupes_nuevos <- tickets_dupes
-for (n in 1:nrow(tickets_dupes_nuevos)) {
-  tickets_dupes_nuevos$num_ticket[n] <- cods_disponibles[n]
-}
-# Antes salian que todas existian, ahora hay que comprobar que haya cambiado
-sum(tickets_dupes_nuevos$num_ticket %in% tickets_unicos$num_ticket) # 0, no se repiten
-
-
-diccionario_cods <- cbind(tickets_dupes, Num_nuevo = tickets_dupes_nuevos$num_ticket)
-{
-  bp <- txtProgressBar(min = 1, max = nrow(diccionario_cods), style = 3, width = 80, char = "=")
-  for (cod in 1:nrow(diccionario_cods)) {
-    ddia <- diccionario_cods[cod, ]$dia
-    dnum_ticket <- diccionario_cods[cod, ]$num_ticket
-    did_cliente_enc <- diccionario_cods[cod, ]$id_cliente_enc
-    dnum_nuevo <- diccionario_cods[cod, ]$Num_nuevo
-    
-    # print(diccionario_cods[cod,])
-    # print(ddia)
-    # print(dnum_ticket)
-    # print(did_cliente_enc)
-    
-    tickets[tickets$dia == ddia & 
-              tickets$num_ticket == dnum_ticket &
-              tickets$id_cliente_enc == did_cliente_enc, ] <- tickets %>% 
-      filter(dia == ddia) %>% 
-      filter(num_ticket == dnum_ticket) %>% 
-      filter(id_cliente_enc == did_cliente_enc) %>% 
-      mutate(num_ticket = dnum_nuevo)
-    
-    setTxtProgressBar(bp, cod)
-  }
-  close(bp)
-}
-
-saveRDS(tickets, "Datos/Transformados/tickets.RDS")
 tickets <- readRDS("Datos/Transformados/tickets.RDS")
+# TARDA EN EJECUTAR, DESCOMENTAR SI SE QUIERE PROBAR
+# cods_disponibles <- setdiff(c(10000:99999), tickets_unicos$num_ticket)
+# tickets_dupes_nuevos <- tickets_dupes
+# for (n in 1:nrow(tickets_dupes_nuevos)) {
+#   tickets_dupes_nuevos$num_ticket[n] <- cods_disponibles[n]
+# }
+# # Antes salian que todas existian, ahora hay que comprobar que haya cambiado
+# sum(tickets_dupes_nuevos$num_ticket %in% tickets_unicos$num_ticket) # 0, no se repiten
+# 
+# 
+# diccionario_cods <- cbind(tickets_dupes, Num_nuevo = tickets_dupes_nuevos$num_ticket)
+# {
+#   bp <- txtProgressBar(min = 1, max = nrow(diccionario_cods), style = 3, width = 80, char = "=")
+#   for (cod in 1:nrow(diccionario_cods)) {
+#     ddia <- diccionario_cods[cod, ]$dia
+#     dnum_ticket <- diccionario_cods[cod, ]$num_ticket
+#     did_cliente_enc <- diccionario_cods[cod, ]$id_cliente_enc
+#     dnum_nuevo <- diccionario_cods[cod, ]$Num_nuevo
+#     
+#     # print(diccionario_cods[cod,])
+#     # print(ddia)
+#     # print(dnum_ticket)
+#     # print(did_cliente_enc)
+#     
+#     tickets[tickets$dia == ddia & 
+#               tickets$num_ticket == dnum_ticket &
+#               tickets$id_cliente_enc == did_cliente_enc, ] <- tickets %>% 
+#       filter(dia == ddia) %>% 
+#       filter(num_ticket == dnum_ticket) %>% 
+#       filter(id_cliente_enc == did_cliente_enc) %>% 
+#       mutate(num_ticket = dnum_nuevo)
+#     
+#     setTxtProgressBar(bp, cod)
+#   }
+#   close(bp)
+# }
+# saveRDS(tickets, "Datos/Transformados/tickets.RDS")
 
 
 # Vincular los nombres de los productos con los ids:
@@ -101,21 +101,23 @@ wordcloud2(data = compras_articulos, size = 0.2, shape = "circle")
 
 
 ############################## CREACION COLUMNAS ###############################
-compras_por_cliente <- tickets_nombres %>%
-  mutate(dia_semana = wday(dia, label = TRUE, abbr = FALSE)) %>%  
-  group_by(id_cliente_enc) %>%
-  summarise(
-    frecuencia_compra = round(mean(diff(sort(unique(dia)))), 0), 
-    promedio_articulos_por_compra = n() / n_distinct(num_ticket), 
-    articulos_diferentes_compra = n_distinct(cod_est)/n_distinct(num_ticket),
-    articulos_diferentes_total = n_distinct(cod_est),  
-    articulo_mas_comprado = names(which.max(table(descripcion))),  
-    dia_mas_frecuente = names(which.max(table(dia_semana)))  
-  ) %>% 
-  mutate(frecuencia_compra = ifelse(is.na(frecuencia_compra), 0, frecuencia_compra))
-
-saveRDS(compras_por_cliente, "Datos/Transformados/compras_por_cliente.RDS")
 compras_por_cliente <- readRDS("Datos/Transformados/compras_por_cliente.RDS")
+# TARDA EN EJECUTAR, DESCOMENTAR SI SE QUIERE PROBAR
+# compras_por_cliente <- tickets_nombres %>%
+#   mutate(dia_semana = wday(dia, label = TRUE, abbr = FALSE)) %>%  
+#   group_by(id_cliente_enc) %>%
+#   summarise(
+#     frecuencia_compra = round(mean(diff(sort(unique(dia)))), 0), 
+#     promedio_articulos_por_compra = n() / n_distinct(num_ticket), 
+#     articulos_diferentes_compra = n_distinct(cod_est)/n_distinct(num_ticket),
+#     articulos_diferentes_total = n_distinct(cod_est),  
+#     articulo_mas_comprado = names(which.max(table(descripcion))),  
+#     dia_mas_frecuente = names(which.max(table(dia_semana)))  
+#   ) %>% 
+#   mutate(frecuencia_compra = ifelse(is.na(frecuencia_compra), 0, frecuencia_compra))
+# 
+# saveRDS(compras_por_cliente, "Datos/Transformados/compras_por_cliente.RDS")
+
 
 head(compras_por_cliente)
 
@@ -184,7 +186,18 @@ for (c in objetivos$objetivo4$obj) {
 matriz_final <- rrm[,colCounts(rrm) >= 148 | colnames(rrm) %in% prods_ultima_compras_clientes_obj4]
 dim(matriz_final)
 saveRDS(matriz_final, "Datos/Resultados/matriz_final.rds")
-matriz_final <- readRDS("Datos/Resultados/matriz_final.rds")
+
+
+
+#################################### EXTRA #####################################
+# CAMBIAR AÑADIR "id_" A TODOS LOS ID-S PARA QUE ESTEN IGUAL QUE EN LA MATRIZ
+tickets <- tickets %>% 
+  mutate(cod_est = paste0("id_", cod_est))
+saveRDS(tickets, "Datos/Transformados/tickets.RDS")
+
+maestro <- maestro %>% 
+  mutate(cod_est = paste0("id_", cod_est))
+saveRDS(maestro, "Datos/Transformados/maestro.RDS")
 
 
 # Comprobar que los productos y clientes para los objetivos existan en la matriz
