@@ -8,15 +8,6 @@ matriz <- readRDS("Datos/Resultados/matriz.rds")
 tickets <- readRDS("Datos/Transformados/tickets.RDS")
 maestro <- readRDS("Datos/Originales/maestroestr.RDS")
 
-tickets_filtrado <- tickets %>% 
-  filter(cod_est %in% str_extract(colnames(matriz), "[:digit:]+")) %>% 
-  filter(id_cliente_enc %in% rownames(matriz))
-
-tickets_asociaciones <- tickets_filtrado %>% 
-  inner_join(maestro, by = "cod_est") %>% 
-  mutate(descripcion = str_replace_all(descripcion, " ", "_")) %>% 
-  group_by(id_cliente_enc, descripcion, dia) %>% 
-  summarise(N_compras = n())
 
 tickets_pivotado <- data.frame(
   pivot_wider(
