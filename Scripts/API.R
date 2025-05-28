@@ -1,144 +1,119 @@
-# Input: ID de un cliente
-# Output: Recomendación de producto
-
-
-library(plumber)
 library(dplyr)
+library(crayon)
 library(rsparse)
 library(stringr)
-library(recommenderlab)
+library(plumber)
 
-matriz <- read.csv("../Datos/Resultados/matriz.csv")
 
-tickets <- read.csv("../Datos/Resultados/tickets.csv")
 
-maestro<- read.csv("../Datos/Originales/maestroestr.csv")
-
-dim(matriz)
-rownames(matriz) <- matriz[,1]
+# HAY QUE EJECUTAR PRIMERO EL SCRIPT DE rds2csv.R (En caso de que los datos
+# requeridos no exitsan ya en la carpeta)
+matriz <- read.csv("../Datos/Transformados/matriz.csv")
+rownames(matriz) <- matriz$X
 matriz <- matriz[,-c(1)]
-matriz <- as(matriz, "matrix")
-matriz <- as(matriz, "sparseMatrix")
+compras <- which(matriz > 0, arr.ind = TRUE)
+sparse_matriz_bin <- Matrix::sparseMatrix(
+  i = compras[, 1],
+  j = compras[, 2],
+  x = 1,
+  dims = dim(matriz),
+  dimnames = dimnames(matriz)
+)
 
-modelo_wrmf_prods <- WRMF$new(rank = 10L, lambda = 0.1, feedback='implicit')    
-modelo_wrmf_prods$fit_transform(matriz, n_iter = 1000L, convergence_tol=0.000001) 
+maestro <- read.csv("../Datos/Transformados/maestro.csv")
+
+
+# ENTRENAR EL MODELO PARA PODER HACER PREDICCIONES
+set.seed(12); modelo_wrmf_prods <- WRMF$new(rank = 10L, lambda = 0.1, feedback = 'implicit')
+set.seed(12); user_emb <- modelo_wrmf_prods$fit_transform(sparse_matriz_bin, n_iter = 1000L, convergence_tol=0.000001)
 
 
 
 ################################## FUNCIONES ###################################
+# Función para asegurarse de que el cliente exista en los datos
+comprobar_cliente <- function(id_cliente) {
+  if (id_cliente %in% rownames(sparse_matriz_bin)) return(TRUE)
+  else return(FALSE)
+}
 
-comprobar_cliente <- function(tickets, id_cliente_enc, n_recomendaciones) {
-  cliente_datos <- tickets[tickets$id_cliente_enc == id_cliente_enc, ]
 
-  if (nrow(cliente_datos) == 0) {
-    return(FALSE)
+# Función para asegurarse que no se piden más o menos recomendaciones de las posibles
+comprobar_n_recomendaciones <- function(n_recomendaciones, id_cliente, rerecommend) {
+  n_maximo <- length(colnames(sparse_matriz_bin))
+  if (!rerecommend) {
+    comprados <- colnames(sparse_matriz_bin)[as.logical(sparse_matriz_bin[rownames(sparse_matriz_bin) == id_cliente,])]
+    n_comprados <- length(comprados)
+    n_maximo <- n_maximo - n_comprados
   }
- 
-  n_productos <- length(unique(cliente_datos$cod_est))
   
-  if (n_recomendaciones <= n_productos) {
-    return(TRUE)
-  } else {
-    return(FALSE)
+  if (n_recomendaciones > 0 & n_recomendaciones <= n_maximo) return(TRUE)
+  else return(FALSE)
+}
+
+
+# Función para recomendar productos
+# Si el parámetro rerecommend es TRUE puede rerecomendar productos, si no no
+recomendar_productos <- function(id_cliente, n_recomendaciones, rerecommend) {
+  mo <- sparse_matriz_bin[rownames(sparse_matriz_bin) %in% id_cliente,, drop = FALSE]
+  
+  if (rerecommend == TRUE) {
+    preds <- modelo_wrmf_prods$predict(mo, k = n_recomendaciones, not_recommend = NULL) 
   }
+  else {
+    preds <- modelo_wrmf_prods$predict(mo, k = n_recomendaciones, not_recommend = mo)
+  }
+  
+  attr_preds <- attr(preds,'ids')
+  preds_df <- data.frame(id_cliente = rownames(attr_preds), cod_est = as.vector(attr_preds), row.names = c())
+  preds_nombres <- inner_join(preds_df, maestro, by = "cod_est")
+  return(preds_nombres)
 }
 
-#Función para recomendar cualquier producto al cliente, lo haya comprado o no
-recomendar_producto_cliente <- function(id_cliente_enc, matriz, modelo, maestro, numero_recomendaciones) {
-  
-  preds <- modelo$predict(matriz, k = numero_recomendaciones, not_recommend = matriz)
-  attr_preds <- attr(preds, "ids")
-  
-  preds_df <- data.frame(
-    id_cliente_enc = rownames(attr_preds),
-    cod_est = as.vector(attr_preds),
-    stringsAsFactors = FALSE
-  ) %>%
-    mutate(cod_est = str_extract(cod_est, "[:digit:]+"))
-  
- 
-  preds_nombres <- inner_join(preds_df, maestro, by = "cod_est")
-  
-  preds_cluster <- inner_join(preds_nombres, compras_por_cliente_cluster, by = "id_cliente_enc")
-  
-  resultado <- preds_cluster %>%
-    filter(id_cliente_enc == id_cliente_enc) %>%
-    slice_head(n = numero_recomendaciones)
-  
-  return(resultado)
-}
 
-#Función para recomendar un producto que no haya comprado todavia
-recomendar_producto_cliente_no_recomendado <- function(id_cliente_enc, matriz, modelo, maestro, numero_recomendaciones) {
-  
-  
-  preds <- modelo$predict(matriz, k = numero_recomendaciones, not_recommend = NULL)
-  attr_preds <- attr(preds, "ids")
-  
-  preds_df <- data.frame(
-    id_cliente_enc = rownames(attr_preds),
-    cod_est = as.vector(attr_preds),
-    stringsAsFactors = FALSE
-  ) %>%
-    mutate(cod_est = str_extract(cod_est, "[:digit:]+"))
-  
-  
-  preds_nombres <- inner_join(preds_df, maestro, by = "cod_est")
-  
-  preds_cluster <- inner_join(preds_nombres, compras_por_cliente_cluster, by = "id_cliente_enc")
-  
-  resultado <- preds_cluster %>%
-    filter(id_cliente_enc == id_cliente_enc) %>%
-    slice_head(n = numero_recomendaciones)
-  
-  return(resultado)
-}
 
 ############################### ARQUITECTURA API ###############################
 #* @apiTitle API de Recomendación de Productos Personalizados
-#* @apiDescription Esta API ofrece recomendaciones inteligentes de productos para clientes en función de su historial de compras, utilizando un modelo WRMF (Weighted Regularized Matrix Factorization).  Incluye dos endpoints principales: uno que recomienda productos relevantes sin importar si ya fueron comprados, y otro que sugiere exclusivamente productos nuevos. Ideal para sistemas de fidelización, personalización y marketing predictivo.
-
+#* @apiDescription Esta API ofrece recomendaciones inteligentes de productos para clientes en función de su historial de compras, utilizando un modelo WRMF (Weighted Regularized Matrix Factorization). Incluye dos endpoints principales: uno que recomienda productos relevantes sin importar si ya fueron comprados, y otro que sugiere exclusivamente productos nuevos. Ideal para sistemas de fidelización, personalización y marketing predictivo.
 
 # Endpoint para obtener productos recomendados sin importar si ya fueron comprados
 #* @get /cualquier_producto
-#* @param id_cliente:characater ID del cliente (ejemplo: 8291ca9f70c048be9861eb8b9ac4f2d5)
+#* @param id_cliente:character ID del cliente.
 #* @param n_recomendaciones:int Número de recomendaciones deseadas
-#* @response Lista de productos recomendados
-function(id_cliente = "8291ca9f70c048be9861eb8b9ac4f2d5", n_recomendaciones = 1) {
-  id_cliente <- as.character(id_cliente)
+function(id_cliente = "0000595d5253705a2bf0c6f05ccbb800", n_recomendaciones = 1) {
   n_recomendaciones <- as.integer(n_recomendaciones)
   
-  if (!comprobar_cliente(tickets, id_cliente, n_recomendaciones)) {
-    stop(list(message = "ID de cliente no válido o número de recomendaciones excede el número de productos disponibles."))
+  if (!comprobar_cliente(id_cliente)) {
+    error_msg <- "ERROR: ID de cliente no válido."
+    cat(paste0(bold(red(error_msg))), "\n")
+    return(error_msg)
+  } else if (!comprobar_n_recomendaciones(n_recomendaciones, id_cliente, T)) {
+    error_msg <- "ERROR: Número de recomendaciones excede el número de productos disponibles o es menor que 1."
+    cat(paste0(bold(red(error_msg))), "\n")
+    return(error_msg)
   }
   
-  resultado <- recomendar_producto_cliente(id_cliente, matriz, modelo_wrmf_prods, maestro, n_recomendaciones)
+  resultado <- recomendar_productos(id_cliente, n_recomendaciones, rerecommend = T)
   return(resultado)
 }
+
 
 #* @get /producto_nuevo
-#* @param id_cliente:character ID del cliente (ejemplo: 8291ca9f70c048be9861eb8b9ac4f2d5)
+#* @param id_cliente:character ID del cliente.
 #* @param n_recomendaciones:int Número de recomendaciones deseadas
-#* @response list Lista de productos recomendados que aún no ha comprado
-function(id_cliente = "8291ca9f70c048be9861eb8b9ac4f2d5", n_recomendaciones = 1) {
-  id_cliente <- as.character(id_cliente)
+#* @response dataframe
+function(id_cliente = "0000595d5253705a2bf0c6f05ccbb800", n_recomendaciones = 1) {
   n_recomendaciones <- as.integer(n_recomendaciones)
   
-  if (!comprobar_cliente(tickets, id_cliente, n_recomendaciones)) {
-    stop(list(message = "ID de cliente no válido o número de recomendaciones excede el número de productos disponibles."))
+  if (!comprobar_cliente(id_cliente)) {
+    error_msg <- "ERROR: ID de cliente no válido."
+    cat(paste0(bold(red(error_msg))), "\n")
+    return(error_msg)
+  } else if (!comprobar_n_recomendaciones(n_recomendaciones, id_cliente, F)) {
+    error_msg <- "ERROR: Número de recomendaciones excede el número de productos disponibles o es menor que 1."
+    cat(paste0(bold(red(error_msg))), "\n")
+    return(error_msg)
   }
   
-  resultado <- recomendar_producto_cliente_no_recomendado(id_cliente, matriz, modelo_wrmf_prods, maestro, n_recomendaciones)
+  resultado <- recomendar_productos(id_cliente, n_recomendaciones, rerecommend = F)
   return(resultado)
 }
-
-
-
-
-
-
-
-
-
-
-
