@@ -1,300 +1,902 @@
-# ======================
-# LIBRERÍAS
-# ======================
 library(shiny)
-library(dplyr)
-library(ggplot2)
-library(DT)
-library(shinythemes)
-library(shinyWidgets)
 library(shinyjs)
+library(shinyWidgets)
+library(bslib)
+library(ggplot2)
 library(plotly)
+library(DT)
+library(dplyr)
 library(fmsb)
-library(cluster)
-library(factoextra)
+library(glue)
 
 # ======================
-# CONFIGURACIÓN INICIAL
+# CONFIGURACIÓN INICIAL - Estilo Eroski
 # ======================
-# Paleta de colores
 paleta_colores <- c(
-  "#E60026",  
-  "#005AA7",  
-  "#F2F2F2", 
-  "#333333",  
-  "#7BBE3A"   
+  "#E2001A",  # Rojo Eroski
+  "#A5000B",  # Rojo oscuro
+  "#FFFFFF",  # Blanco
+  "#808080",  # Gris claro
+  "#333333"   # Gris oscuro
 )
 
 # ======================
-# CARGA DE DATOS
+# CARGA Y PREPARACIÓN DE DATOS
 # ======================
-# Cargar datos con ruta relativa
 ruta_datos <- file.path("Datos", "Transformados", "compras_por_cliente.RDS")
 if (!file.exists(ruta_datos)) stop("❌ El archivo de datos no se encuentra en la ruta especificada.")
 data <- readRDS(ruta_datos)
 
-# Validación y transformación de columnas
 required_cols <- c("frecuencia_compra", "promedio_articulos_por_compra", "articulos_diferentes_total", "id_cliente_enc", "articulo_mas_comprado")
 missing_cols <- setdiff(required_cols, colnames(data))
 if (length(missing_cols) > 0) stop(paste("❌ Faltan columnas:", paste(missing_cols, collapse = ", ")))
 
-# Transformación de datos
 data <- data %>%
   mutate(
     frecuencia_compra = suppressWarnings(as.numeric(as.character(frecuencia_compra))),
     promedio_articulos_por_compra = suppressWarnings(as.numeric(as.character(promedio_articulos_por_compra))),
     articulos_diferentes = suppressWarnings(as.numeric(as.character(articulos_diferentes_total))),
     frecuencia_rango = cut(frecuencia_compra, breaks = c(-Inf, 25, 50, 75, Inf),
-                           labels = c("Baja (≤25)", "Media (26–50)", "Alta (51–75)", "Muy alta (>75)"), right = TRUE),
+                           labels = c("Baja (≤25)", "Media (26-50)", "Alta (51-75)", "Muy alta (>75)"), right = TRUE),
     promedio_rango = cut(promedio_articulos_por_compra, breaks = c(-Inf, 25, 50, 75, Inf),
-                         labels = c("Pocos (≤25)", "Normal (26–50)", "Muchos (51–75)", "Excesivo (>75)"), right = TRUE),
+                         labels = c("Pocos (≤25)", "Normal (26-50)", "Muchos (51-75)", "Excesivo (>75)"), right = TRUE),
     articulos_rango = cut(articulos_diferentes, breaks = c(-Inf, 25, 50, 75, Inf),
-                          labels = c("Muy pocos (≤25)", "Pocos (26–50)", "Varios (51–75)", "Muchos (>75)"), right = TRUE),
+                          labels = c("Muy pocos (≤25)", "Pocos (26-50)", "Varios (51-75)", "Muchos (>75)"), right = TRUE),
     cliente_num = row_number()
   )
-
-if (anyNA(data[c("frecuencia_compra", "promedio_articulos_por_compra", "articulos_diferentes")])) {
-  warning("⚠️ Se detectaron valores NA en las columnas transformadas.")
-}
 
 # ======================
 # INTERFAZ DE USUARIO
 # ======================
 ui <- fluidPage(
   useShinyjs(),
-  theme = shinytheme("flatly"),
-  titlePanel("🔍 Análisis de Clientes - Perfil de Compra"),
-  sidebarLayout(
-    sidebarPanel(
-      h4("Filtros de cliente"),
-      selectInput("frecuencia_cat", "📊 Rango de frecuencia de compra:", choices = levels(data$frecuencia_rango), selected = levels(data$frecuencia_rango), multiple = TRUE),
-      selectInput("promedio_cat", "🛒 Promedio de artículos por compra:", choices = levels(data$promedio_rango), selected = levels(data$promedio_rango), multiple = TRUE),
-      selectInput("articulos_cat", "📦 Rango de artículos diferentes:", choices = levels(data$articulos_rango), selected = levels(data$articulos_rango), multiple = TRUE),
-      selectInput("cliente", "👤 Seleccionar cliente:", choices = c("Ninguno", paste0("Cliente ", data$cliente_num, " (ID: ", data$id_cliente_enc, ")")), selected = "Ninguno"),
-      selectInput("top_n", "Número de productos a mostrar:", choices = c(5, 10, 20, 30, 40, 50), selected = 10)
+  theme = bslib::bs_theme(
+    version = 5,
+    bg = "#FFFFFF",
+    fg = "#333333",
+    primary = "#E2001A",
+    secondary = "#A5000B",
+    base_font = font_google("Open Sans"),
+    heading_font = font_google("Open Sans")
+  ),
+  tags$head(
+    tags$link(rel = "stylesheet", href = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"),
+    tags$style(HTML("
+      /* Estilos generales */
+      body { 
+        font-family: 'Open Sans', sans-serif; 
+        color: #333333; 
+        background-color: #F5F5F5;
+      }
+      
+      /* Portada */
+      .hero-section {
+        background: linear-gradient(to right, #E2001A, #A5000B);
+        color: white;
+        padding: 4rem 2rem;
+        margin-bottom: 2rem;
+        text-align: center;
+        border-radius: 0;
+      }
+      .hero-title { 
+        font-size: 2.8rem; 
+        font-weight: 700;
+        text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+      }
+      .hero-subtitle {
+        font-size: 1.4rem;
+        opacity: 0.9;
+      }
+      
+      /* Botón hero */
+      .hero-btn {
+        background-color: white;
+        color: #E2001A;
+        font-size: 1.1rem;
+        padding: 0.8rem 2rem;
+        border-radius: 4px;
+        font-weight: 600;
+        border: none;
+        transition: all 0.3s ease;
+      }
+      .hero-btn:hover {
+        background-color: #F5F5F5;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      }
+      
+      /* Botón volver */
+      .back-btn {
+        background-color: #E2001A;
+        color: white;
+        font-size: 1rem;
+        padding: 0.6rem 1.5rem;
+        border-radius: 4px;
+        font-weight: 600;
+        border: none;
+        transition: all 0.3s ease;
+        margin-bottom: 20px;
+      }
+      .back-btn:hover {
+        background-color: #A5000B;
+        color: white;
+      }
+      
+      /* Tarjetas de características */
+      .feature-container {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 20px;
+        padding: 20px 0;
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+      .feature-card {
+        border: none;
+        border-radius: 4px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        border-top: 4px solid #E2001A;
+        padding: 20px;
+        width: 300px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        background: white;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+      .feature-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+      }
+      .feature-icon {
+        color: #E2001A;
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+      }
+      
+      /* Subportadas */
+      .subportada {
+        background-color: white;
+        padding: 3rem 2rem;
+        border-radius: 8px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        margin: 2rem auto;
+        max-width: 1200px;
+      }
+      .subportada-title {
+        color: #E2001A;
+        font-size: 2.2rem;
+        margin-bottom: 1.5rem;
+        text-align: center;
+      }
+      .subportada-content {
+        font-size: 1.1rem;
+        line-height: 1.6;
+      }
+      
+      /* Paneles principales */
+      .main-panel {
+        background-color: white;
+        border-radius: 4px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.05);
+        padding: 2rem;
+        border: 1px solid #EEEEEE;
+      }
+      .sidebar-panel {
+        background-color: white;
+        border-radius: 4px;
+        box-shadow: 0 0 15px rgba(0,0,0,0.05);
+        padding: 1.5rem;
+        border: 1px solid #EEEEEE;
+      }
+      
+      /* Pestañas */
+      .nav-tabs {
+        border-bottom: 2px solid #E2001A;
+      }
+      .nav-tabs .nav-link {
+        border: none;
+        color: #666666;
+        font-weight: 600;
+        padding: 0.8rem 1.5rem;
+      }
+      .nav-tabs .nav-link.active {
+        color: #E2001A;
+        border-bottom: 3px solid #E2001A;
+        background: transparent;
+      }
+      
+      /* Tarjetas de contenido */
+      .card {
+        border: none;
+        border-radius: 4px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        margin-bottom: 1.5rem;
+        transition: all 0.3s ease;
+        border-top: 3px solid #E2001A;
+      }
+      .card-header {
+        background-color: #E2001A;
+        color: white;
+        font-weight: 600;
+        border-radius: 4px 4px 0 0 !important;
+        padding: 1rem 1.5rem;
+      }
+    "))
+  ),
+  
+  # Portada Principal (sin imagen del logo)
+  div(
+    id = "portada_principal",
+    div(
+      class = "hero-section",
+      div(
+        class = "container text-center",
+        h1(class = "hero-title", "Análisis de Clientes Eroski"),
+        p(class = "hero-subtitle", "Descubre cómo compran nuestros clientes"),
+        actionButton("ir_dashboard", "Acceder al Dashboard Completo", 
+                     class = "btn btn-lg hero-btn")
+      )
     ),
-    mainPanel(
-      tabsetPanel(
-        tabPanel("📊 Perfil de Clientes",
-                 tabsetPanel(
-                   tabPanel("📈 Frecuencia de Compra", downloadButton("descargar_frecuencia", "Descargar 📥"), plotOutput("scatterPlotFrecuencia")),
-                   tabPanel("🛒 Promedio de Artículos", downloadButton("descargar_histograma", "Descargar 📥"), plotOutput("graficoHistPromedios")),
-                   tabPanel("📦 Artículos Diferentes", downloadButton("descargar_barras_articulos", "Descargar 📥"), plotOutput("graficoRangoArticulos")),
-                   tabPanel("🏆 Top Productos", downloadButton("descargar_productos", "Descargar 📥"), plotOutput("graficoProductos")),
-                   tabPanel("🌐 Radar de Cliente", downloadButton("descargar_cliente", "Descargar 📥"), plotOutput("graficoRadar"))
-                 )
-        ),
-        tabPanel("🤖 Agrupamiento",
-                 tabsetPanel(
-                   tabPanel("🌐 Visualización 3D", downloadButton("descargar_3D", "Descargar 📥"), plotlyOutput("grafico3D", height = "600px")),
-                   tabPanel("🌐 Radar por Cluster", downloadButton("descargar_cluster", "Descargar 📥"), plotOutput("graficoRadarCluster", height = "600px", width = "100%"), br(), uiOutput("textoRadarCluster"))
-                 )
-        ),
-        tabPanel("📋 Tabla de clientes filtrados", DTOutput("tablaClientes")),
-        tabPanel("🔎 Detalle de cliente", uiOutput("detalleCliente")),
-        
-        # Nueva pestaña añadida
-        tabPanel("🧠 Evaluación algoritmos recomendación",
-                 tabsetPanel(
-                   tabPanel("📈 Precision-Recall", 
-                            downloadButton("descargar_precision_recall", "Descargar 📥"), 
-                            plotOutput("plotPrecisionRecall")),
-                   tabPanel("📉 Indicadores error", 
-                            downloadButton("descargar_indicadores_error", "Descargar 📥"), 
-                            plotOutput("plotIndicadoresError"))
-                 )
+    
+    div(
+      class = "feature-container",
+      # Bloque Segmentación (solo título/icono)
+      div(
+        class = "feature-card",
+        id = "card_segmentacion",
+        div(
+          class = "text-center",
+          div(class = "feature-icon", icon("user-tie", class = "fa-3x")),
+          h3("Nuestro Cliente")
+        )
+      ),
+      
+      # Bloque Perfiles (solo título/icono)
+      div(
+        class = "feature-card",
+        id = "card_perfiles",
+        div(
+          class = "text-center",
+          div(class = "feature-icon", icon("users", class = "fa-3x")),
+          h3("Nosotros")
+        )
+      ),
+      
+      # Bloque Tendencias (solo título/icono)
+      div(
+        class = "feature-card",
+        id = "card_tendencias",
+        div(
+          class = "text-center",
+          div(class = "feature-icon", icon("magnifying-glass-chart", class = "fa-3x")),
+          h3("Resumen")
+        )
+      )
+    )
+  ),
+  
+  # Subportada Segmentación (sin cambios)
+  hidden(
+    div(
+      id = "subportada_segmentacion",
+      div(
+        class = "container",
+        actionButton("volver_segmentacion", "Volver", class = "back-btn"),
+        div(
+          class = "subportada",
+          h2(class = "subportada-title", "Nuestro cliente"),
+          div(
+            class = "subportada-content",
+            p("Eroski es una de las principales cooperativas de distribución en España, con más de 50 años de historia y un fuerte compromiso con la sostenibilidad y el comercio local. Actualmente estamos trabajando con ellos para reforzar su presencia en el mercado digital y mejorar la experiencia de sus clientes, aprovechando su amplia red y su modelo de negocio único."),
+            p("4 Líneas principales de productos:"),
+            tags$ul(
+              tags$li("Alimentación fresca: Frutas, verduras, carnes y pescados de proveedores locales, con amplia selección de productos ecológicos."),
+              tags$li("Gran consumo: Marca blanca Eroski (calidad-premio) y líderes nacionales en alimentación, droguería y limpieza."),
+              tags$li("Electrodomésticos y electrónica: Sección destacada en hipermercados con productos de hogar y tecnología básica."),
+              tags$li("Textil y hogar: Moda familiar (Txemi), complementos y artículos para el hogar a precios competitivos.")
+            ),
+            p("Con una red de más de 1.500 establecimientos, Eroski ofrece uno de los surtidos más completos del mercado español, combinando productos de gran consumo con especialidades regionales. Su apuesta por la marca propia (que representa el 40% de su surtido) es clave en su estrategia."),
+            p("Ademas, su compromiso con la innovación y la calidad sigue siendo un referente en el sector.")
+          )
+        )
+      )
+    )
+  ),
+  # Subportada Perfiles (sin cambios)
+  hidden(
+    div(
+      id = "subportada_perfiles",
+      div(
+        class = "container",
+        actionButton("volver_perfiles", "Volver", class = "back-btn"),
+        div(
+          class = "subportada",
+          h2(class = "subportada-title", "¿Quiénes somos?"),
+          div(
+            class = "subportada-content",
+            p("Somos el equipo de análisis de datos de Eroski..."),
+            
+            # Contenedor de fichas mejorado
+            div(
+              class = "team-container",
+              style = "display: flex; flex-wrap: wrap; justify-content: center; gap: 30px; margin-top: 40px;",
+              
+              # --- Fila 1 ---
+              div(style = "display: flex; justify-content: center; gap: 30px; width: 100%;",
+                  # Ficha 1 (Gaizka)
+                  div(class = "team-card",
+                      style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
+                      div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
+                          img(src = "images/gaizka.jpg", style = "height: 100%; width: auto; object-fit: cover;")
+                      ),
+                      div(style = "padding: 20px; text-align: center;",
+                          h4("Gaizka San Miguel", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
+                          p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 15px; margin: 0;", 
+                            "«Siempre se amable»")
+                      )
+                  ),
+                  
+                  # Ficha 2
+                  div(class = "team-card",
+                      style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
+                      div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
+                          img(src = "foto2.jpg", style = "height: 100%; width: auto; object-fit: cover;")
+                      ),
+                      div(style = "padding: 20px; text-align: center;",
+                          h4("Nombre Apellido", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
+                          p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 15px; margin: 0;", 
+                            "«Frase inspiradora»")
+                      )
+                  ),
+                  
+                  # Ficha 3
+                  div(class = "team-card",
+                      style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
+                      div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
+                          img(src = "foto3.jpg", style = "height: 100%; width: auto; object-fit: cover;")
+                      ),
+                      div(style = "padding: 20px; text-align: center;",
+                          h4("Nombre Apellido", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
+                          p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 15px; margin: 0;", 
+                            "«Frase inspiradora»")
+                      )
+                  )
+              ),
+              
+              # --- Fila 2 ---
+              div(style = "display: flex; justify-content: center; gap: 30px; width: 100%; margin-top: 30px;",
+                  # Ficha 4
+                  div(class = "team-card",
+                      style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
+                      div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
+                          img(src = "foto4.jpg", style = "height: 100%; width: auto; object-fit: cover;")
+                      ),
+                      div(style = "padding: 20px; text-align: center;",
+                          h4("Nombre Apellido", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
+                          p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 15px; margin: 0;", 
+                            "«Frase inspiradora»")
+                      )
+                  ),
+                  
+                  # Ficha 5
+                  div(class = "team-card",
+                      style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
+                      div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
+                          img(src = "foto5.jpg", style = "height: 100%; width: auto; object-fit: cover;")
+                      ),
+                      div(style = "padding: 20px; text-align: center;",
+                          h4("Nombre Apellido", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
+                          p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 15px; margin: 0;", 
+                            "«Frase inspiradora»")
+                      )
+                  ),
+                  
+                  # Ficha 6
+                  div(class = "team-card",
+                      style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
+                      div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
+                          img(src = "foto6.jpg", style = "height: 100%; width: auto; object-fit: cover;")
+                      ),
+                      div(style = "padding: 20px; text-align: center;",
+                          h4("Nombre Apellido", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
+                          p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 15px; margin: 0;", 
+                            "«Frase inspiradora»")
+                      )
+                  )
+              )
+            )
+          )
+        )
+      )
+    )
+  ),
+  
+  # Subportada Tendencias (sin cambios)
+  hidden(
+    div(
+      id = "subportada_tendencias",
+      div(
+        class = "container",
+        actionButton("volver_tendencias", "Volver", class = "back-btn"),
+        div(
+          class = "subportada",
+          h2(class = "subportada-title", "Resumen"),
+          div(
+            class = "subportada-content",
+            p("Descubre de forma clara y visual cómo compran tus clientes con esta herramienta analítica. Podrás explorar:"),
+            tags$ul(
+              tags$li("Patrones de compra: Frecuencia, artículos por compra y diversidad de productos adquiridos."),
+              tags$li("Segmentación automática: Agrupación de clientes por comportamiento con visualizaciones interactivas en 3D."),
+              tags$li("Perfiles detallados: Compara clientes individuales con el comportamiento general o con grupos específicos."),
+              tags$li("Tendencias clave: Identifica los productos más comprados y su distribución entre diferentes segmentos.")
+            ),
+            p("Diseñado para facilitar la interpretación de datos, este dashboard combina gráficos intuitivos con filtros personalizables, permitiéndote adaptar la visualización según tus necesidades. Ideal para equipos comerciales y de marketing que buscan insights accionables sin necesidad de análisis complejos."),
+            p("Todo esto está a tu alcance. Haz clic en 'Ver gráficos de tendencias' y comienza a analizar."),
+            div(
+              class = "text-center",
+              actionButton("ir_graficos_tendencias", "Ver Gráficos", 
+                           class = "btn btn-lg hero-btn",
+                           style = "margin-top: 20px;")
+            )
+          )
+        )
+      )
+    )
+  ),
+  
+  # Panel Analítico Principal (sin cambios)
+  hidden(
+    div(
+      id = "panel_principal",
+      div(
+        class = "container-fluid",
+        div(
+          class = "row",
+          # Sidebar (columna izquierda)
+          div(
+            class = "col-md-3",
+            div(
+              class = "sidebar-panel",
+              h4("Filtros de Cliente", style = "color: #E2001A; margin-top: 0;"),
+              pickerInput(
+                "frecuencia_cat", 
+                "Rango de frecuencia de compra:", 
+                choices = levels(data$frecuencia_rango), 
+                selected = levels(data$frecuencia_rango), 
+                multiple = TRUE,
+                options = list(`actions-box` = TRUE)
+              ),
+              pickerInput(
+                "promedio_cat", 
+                "Promedio de artículos por compra:", 
+                choices = levels(data$promedio_rango), 
+                selected = levels(data$promedio_rango), 
+                multiple = TRUE,
+                options = list(`actions-box` = TRUE)
+              ),
+              pickerInput(
+                "articulos_cat", 
+                "Rango de artículos diferentes:", 
+                choices = levels(data$articulos_rango), 
+                selected = levels(data$articulos_rango), 
+                multiple = TRUE,
+                options = list(`actions-box` = TRUE)
+              ),
+              pickerInput(
+                "cliente", 
+                "Seleccionar cliente específico:", 
+                choices = c("Ninguno", paste0("Cliente ", data$cliente_num, " (ID: ", data$id_cliente_enc, ")")), 
+                selected = "Ninguno",
+                options = list(`live-search` = TRUE)
+              ),
+              pickerInput(
+                "top_n", 
+                "Número de productos a mostrar:", 
+                choices = c(5, 10, 20, 30, 40, 50), 
+                selected = 10
+              ),
+              actionButton("volver_portada", "Volver a Portada", class = "back-btn")
+            )
+          ),
+          
+          # Main content (columna derecha)
+          div(
+            class = "col-md-9",
+            div(
+              class = "main-panel",
+              tabsetPanel(
+                id = "main_tabs",
+                
+                # Pestaña 1: Perfil de Clientes
+                tabPanel(
+                  "Perfil de Clientes",
+                  tabsetPanel(
+                    tabPanel(
+                      "Frecuencia de Compra",
+                      div(
+                        class = "card",
+                        div(class = "card-header", "Distribución de Frecuencia de Compra"),
+                        div(class = "card-body", plotOutput("scatterPlotFrecuencia"))
+                      )
+                    ),
+                    tabPanel(
+                      "Promedio de Artículos",
+                      div(
+                        class = "card",
+                        div(class = "card-header", "Distribución del Promedio de Artículos"),
+                        div(class = "card-body", plotOutput("graficoHistPromedios"))
+                      )
+                    ),
+                    tabPanel(
+                      "Artículos Diferentes",
+                      div(
+                        class = "card",
+                        div(class = "card-header", "Distribución de Artículos Diferentes"),
+                        div(class = "card-body", plotOutput("graficoRangoArticulos"))
+                      )
+                    ),
+                    tabPanel(
+                      "Productos Más Comprados",
+                      div(
+                        class = "card",
+                        div(class = "card-header", "Productos Más Comprados"),
+                        div(class = "card-body", plotOutput("graficoProductos"))
+                      )
+                    ),
+                    tabPanel(
+                      "Perfil Radar",
+                      div(
+                        class = "card",
+                        div(class = "card-header", "Perfil Radar del Cliente"),
+                        div(class = "card-body", plotOutput("graficoRadar", height = "600px"))
+                      )
+                    )
+                  )
+                ),
+                
+                # Pestaña 2: Agrupamiento
+                tabPanel(
+                  "Agrupamiento",
+                  tabsetPanel(
+                    tabPanel(
+                      "Visualización 3D",
+                      div(
+                        class = "card",
+                        div(class = "card-header", "Agrupamiento de Clientes en 3D"),
+                        div(class = "card-body", plotlyOutput("grafico3D", height = "600px"))
+                      )
+                    ),
+                    tabPanel(
+                      "Radar por Cluster",
+                      div(
+                        class = "card",
+                        div(class = "card-header", "Perfil de Clusters"),
+                        div(
+                          class = "card-body",
+                          plotOutput("graficoRadarCluster", height = "600px"),
+                          uiOutput("textoRadarCluster")
+                        )
+                      )
+                    ),
+                    tabPanel(
+                      "Detalle de Clusters",
+                      div(
+                        class = "card",
+                        div(class = "card-header", "Características de los Clusters"),
+                        div(class = "card-body", uiOutput("detalleClusters"))
+                      )
+                    )
+                  )
+                ),
+                
+                # Pestaña 3: Evaluación de Algoritmos
+                tabPanel(
+                  "Evaluación de Algoritmos",
+                  tabsetPanel(
+                    tabPanel(
+                      "Precision-Recall",
+                      div(
+                        class = "card",
+                        div(class = "card-header", "Curva Precision-Recall"),
+                        div(class = "card-body", plotOutput("plotPrecisionRecall"))
+                      )
+                    ),
+                    tabPanel(
+                      "Indicadores de Error",
+                      div(
+                        class = "card",
+                        div(class = "card-header", "Indicadores de Error"),
+                        div(class = "card-body", plotOutput("plotIndicadoresError"))
+                      )
+                    )
+                  )
+                ),
+                
+                # Pestaña 4: Tabla de Clientes
+                tabPanel(
+                  "Tabla de Clientes",
+                  div(
+                    class = "card",
+                    div(class = "card-header", "Datos de Clientes Filtrados"),
+                    div(class = "card-body", DTOutput("tablaClientes"))
+                  )
+                ),
+                
+                # Pestaña 5: Detalle de Cliente
+                tabPanel(
+                  "Detalle de Cliente",
+                  div(
+                    class = "card",
+                    div(class = "card-header", "Información Detallada del Cliente"),
+                    div(class = "card-body", uiOutput("detalleCliente"))
+                  )
+                )
+              )
+            )
+          )
         )
       )
     )
   )
 )
 
-
 # ======================
 # SERVIDOR
 # ======================
 server <- function(input, output, session) {
+  # Navegación entre portadas
+  observeEvent(input$ir_dashboard, {
+    hide("portada_principal")
+    show("panel_principal")
+  })
   
-  # ======================
-  # REACTIVOS
-  # ======================
+  observeEvent(input$volver_portada, {
+    hide("panel_principal")
+    show("portada_principal")
+  })
+  
+  # Navegación a subportadas desde la portada
+  observeEvent(input$card_segmentacion, {
+    hide("portada_principal")
+    show("subportada_segmentacion")
+  })
+  
+  observeEvent(input$card_perfiles, {
+    hide("portada_principal")
+    show("subportada_perfiles")
+  })
+  
+  observeEvent(input$card_tendencias, {
+    hide("portada_principal")
+    show("subportada_tendencias")
+  })
+  
+  # Botones de volver desde subportadas
+  observeEvent(input$volver_segmentacion, {
+    hide("subportada_segmentacion")
+    show("portada_principal")
+  })
+  
+  observeEvent(input$volver_perfiles, {
+    hide("subportada_perfiles")
+    show("portada_principal")
+  })
+  
+  observeEvent(input$volver_tendencias, {
+    hide("subportada_tendencias")
+    show("portada_principal")
+  })
+  
+  # Navegación a gráficos desde subportadas
+  observeEvent(input$ir_graficos_segmentacion, {
+    hide("subportada_segmentacion")
+    show("panel_principal")
+    updateTabsetPanel(session, "main_tabs", selected = "Agrupamiento")
+  })
+  
+  observeEvent(input$ir_graficos_perfiles, {
+    hide("subportada_perfiles")
+    show("panel_principal")
+    updateTabsetPanel(session, "main_tabs", selected = "Perfil de Clientes")
+  })
+  
+  observeEvent(input$ir_graficos_tendencias, {
+    hide("subportada_tendencias")
+    show("panel_principal")
+    updateTabsetPanel(session, "main_tabs", selected = "Perfil de Clientes")
+    updateTabsetPanel(session, "main_tabs", selected = "Productos Más Comprados")
+  })
+  
+  # Hacer las tarjetas clickeables
+  runjs('
+    $("#card_segmentacion").css("cursor", "pointer");
+    $("#card_perfiles").css("cursor", "pointer");
+    $("#card_tendencias").css("cursor", "pointer");
+    
+    $("#card_segmentacion").click(function() {
+      Shiny.setInputValue("card_segmentacion", Math.random());
+    });
+    
+    $("#card_perfiles").click(function() {
+      Shiny.setInputValue("card_perfiles", Math.random());
+    });
+    
+    $("#card_tendencias").click(function() {
+      Shiny.setInputValue("card_tendencias", Math.random());
+    });
+  ')
+  
+  # Reactivos principales
+  datos_reactivos <- reactiveValues(
+    filtrados = NULL,
+    clusterizados = NULL,
+    cliente = NULL
+  )
+  
+  # Cálculo inicial y reactividad
   observe({
-    if (input$cliente == "Ninguno") {
-      enable("frecuencia_cat"); enable("promedio_cat"); enable("articulos_cat")
+    # Datos filtrados
+    if (is.null(input$cliente) || input$cliente == "Ninguno") {
+      datos_reactivos$filtrados <- data %>%
+        filter(
+          frecuencia_rango %in% input$frecuencia_cat,
+          promedio_rango %in% input$promedio_cat,
+          articulos_rango %in% input$articulos_cat
+        )
     } else {
-      disable("frecuencia_cat"); disable("promedio_cat"); disable("articulos_cat")
+      datos_reactivos$filtrados <- data
     }
-  })
-  
-  datos_filtrados <- reactive({
-    if (input$cliente == "Ninguno") {
-      data %>% filter(
-        frecuencia_rango %in% input$frecuencia_cat,
-        promedio_rango %in% input$promedio_cat,
-        articulos_rango %in% input$articulos_cat
-      )
-    } else data
-  })
-  
-  datos_clusterizados <- reactive({
-    columnas_usar <- c("frecuencia_compra", "promedio_articulos_por_compra", "articulos_diferentes")
-    df_clust <- data %>% select(all_of(columnas_usar))
-    df_scaled <- scale(df_clust)
-    colnames(df_scaled) <- columnas_usar
-    data_clust <- as.data.frame(df_scaled)
-    kmeans_result <- kmeans(df_scaled, centers = 5, nstart = 25)
-    data_clust$cluster <- as.factor(kmeans_result$cluster)
-    data_clust$id_cliente_enc <- data$id_cliente_enc
-    data_clust
-  })
-  
-  radar_por_cluster <- reactive({
-    clust_data <- datos_clusterizados()
-    resumen <- clust_data %>%
-      group_by(cluster) %>%
-      summarise(
-        Frecuencia = mean(frecuencia_compra, na.rm = TRUE),
-        Promedio = mean(promedio_articulos_por_compra, na.rm = TRUE),
-        Artículos = mean(articulos_diferentes, na.rm = TRUE)
-      )
-    max_vals <- apply(resumen[, -1], 2, max)
-    resumen_norm <- resumen
-    resumen_norm[, -1] <- sweep(resumen[, -1], 2, max_vals, FUN = "/")
-    resumen_norm
-  })
-  
-  cliente_datos <- reactive({
-    if (input$cliente != "Ninguno") {
+    
+    # Datos clusterizados (se calcula una sola vez)
+    if (is.null(datos_reactivos$clusterizados)) {
+      columnas_usar <- c("frecuencia_compra", "promedio_articulos_por_compra", "articulos_diferentes")
+      df_clust <- data %>% select(all_of(columnas_usar))
+      df_scaled <- scale(df_clust)
+      kmeans_result <- kmeans(df_scaled, centers = 5, nstart = 25)
+      data_clust <- df_clust
+      data_clust$cluster <- as.factor(kmeans_result$cluster)
+      data_clust$id_cliente_enc <- data$id_cliente_enc
+      datos_reactivos$clusterizados <- data_clust
+    }
+    
+    # Datos del cliente seleccionado
+    if (!is.null(input$cliente) && input$cliente != "Ninguno") {
       id_real <- gsub(".*ID: (.*)\\)", "\\1", input$cliente)
       cliente_base <- data %>% filter(id_cliente_enc == id_real)
-      cluster_info <- datos_clusterizados() %>% filter(id_cliente_enc == id_real) %>% select(cluster)
+      cluster_info <- datos_reactivos$clusterizados %>% 
+        filter(id_cliente_enc == id_real) %>% 
+        select(cluster)
+      
       if (nrow(cluster_info) > 0) {
         cliente_base$cluster <- cluster_info$cluster
       } else {
         cliente_base$cluster <- NA
       }
-      cliente_base
-    } else NULL
+      datos_reactivos$cliente <- cliente_base
+    } else {
+      datos_reactivos$cliente <- NULL
+    }
   })
   
-  # ======================
-  # GRÁFICOS
-  # ======================
+  # Gráficos reactivos
   output$scatterPlotFrecuencia <- renderPlot({
-    df <- datos_filtrados()
-    cliente_info <- cliente_datos()
-    validate(need(nrow(df) > 0, "⚠ No hay datos para mostrar."))
-    p <- ggplot(df, aes(x = frecuencia_compra, fill = frecuencia_rango)) +
-      geom_histogram(binwidth = 2, fill = "red", color = "red", alpha = 0.7) +
-      labs(title = "📊 Distribución de Frecuencia de Compra", x = "Frecuencia", y = "Número de Clientes", fill = "Rango") +
-      theme_minimal()+ theme(legend.position = "none")
-    if (!is.null(cliente_info)) p <- p + geom_vline(xintercept = cliente_info$frecuencia_compra, color = "red", linetype = "dashed")
+    req(datos_reactivos$filtrados)
+    df <- datos_reactivos$filtrados
+    cliente_info <- datos_reactivos$cliente
+    
+    p <- ggplot(df, aes(x = frecuencia_compra)) +
+      geom_histogram(binwidth = 2, fill = paleta_colores[1], alpha = 0.8) +
+      labs(x = "Frecuencia de compra", y = "Número de Clientes") +
+      theme_minimal()
+    
+    if (!is.null(cliente_info)) {
+      p <- p + 
+        geom_vline(xintercept = cliente_info$frecuencia_compra, 
+                   color = paleta_colores[5], linetype = "dashed", size = 1.5) +
+        annotate("text", x = cliente_info$frecuencia_compra, y = 0, 
+                 label = round(cliente_info$frecuencia_compra, 1), 
+                 vjust = 1.5, hjust = -0.2, color = paleta_colores[5], size = 5)
+    }
     p
   })
   
   output$graficoHistPromedios <- renderPlot({
-    data_filtrada <- data %>%
-      filter(
-        frecuencia_rango %in% input$frecuencia_cat,
-        promedio_rango %in% input$promedio_cat,
-        articulos_rango %in% input$articulos_cat
-      )
+    df <- datos_reactivos$filtrados
+    cliente_valor <- if (!is.null(datos_reactivos$cliente)) {
+      datos_reactivos$cliente$promedio_articulos_por_compra
+    } else NA
     
-    cliente_valor <- if (input$cliente != "Ninguno") {
-      data %>%
-        filter(paste0("Cliente ", cliente_num, " (ID: ", id_cliente_enc, ")") == input$cliente) %>%
-        pull(promedio_articulos_por_compra)
-    } else {
-      NA
-    }
-    
-    p <- ggplot(data_filtrada, aes(x = promedio_articulos_por_compra)) +
-      geom_histogram(aes(y = ..density..), fill = paleta_colores[2], bins = 30, alpha = 0.8) +  # Normaliza para superponer densidad
-      geom_density(color = "black", size = 1.2, adjust = 1.2) +  # Línea suavizada encima
-      labs(
-        title = "Distribución del Promedio de Artículos por Compra",
-        x = "Promedio de artículos por compra",
-        y = "Densidad"
-      ) +
+    p <- ggplot(df, aes(x = promedio_articulos_por_compra)) +
+      geom_histogram(fill = paleta_colores[1], bins = 30, alpha = 0.8) +
+      labs(x = "Promedio de artículos por compra", y = "Número de clientes") +
       theme_minimal()
     
-    if (!is.na(cliente_valor) && length(cliente_valor) > 0) {
-      p <- p + geom_vline(xintercept = cliente_valor, color = paleta_colores[1], linetype = "dashed", size = 1.2)
+    if (!is.na(cliente_valor)) {
+      p <- p + 
+        geom_vline(xintercept = cliente_valor, color = paleta_colores[5], linetype = "dashed", size = 1.5) +
+        annotate("text", x = cliente_valor, y = 0, 
+                 label = round(cliente_valor, 1), 
+                 vjust = 1.5, hjust = -0.2, color = paleta_colores[5], size = 5)
     }
-    
     p
   })
-  
   
   output$graficoRangoArticulos <- renderPlot({
-    data_filtrada <- data %>%
-      filter(
-        frecuencia_rango %in% input$frecuencia_cat,
-        promedio_rango %in% input$promedio_cat,
-        articulos_rango %in% input$articulos_cat
-      )
+    df <- datos_reactivos$filtrados
+    cliente_valor <- if (!is.null(datos_reactivos$cliente)) {
+      datos_reactivos$cliente$articulos_diferentes
+    } else NA
     
-    cliente_valor <- if (input$cliente != "Ninguno") {
-      data %>%
-        filter(paste0("Cliente ", cliente_num, " (ID: ", id_cliente_enc, ")") == input$cliente) %>%
-        pull(articulos_diferentes)
-    } else {
-      NA
+    p <- ggplot(df, aes(x = "", y = articulos_diferentes)) +
+      geom_boxplot(fill = paleta_colores[1], alpha = 0.7, width = 0.3) +
+      coord_cartesian(ylim = c(0, 400)) +
+      labs(x = NULL, y = "Promedio de cantidad de artículos diferentes") +
+      theme_minimal(base_size = 14)
+    
+    if (!is.na(cliente_valor)) {
+      p <- p + 
+        geom_point(aes(x = "", y = cliente_valor),
+                   color = paleta_colores[5], size = 4, shape = 18) +
+        annotate("text", x = "", y = cliente_valor, 
+                 label = round(cliente_valor, 1), 
+                 vjust = -1.5, color = paleta_colores[5], size = 5)
     }
-    
-    max_valor <- max(data_filtrada$articulos_diferentes, na.rm = TRUE)
-    limite_superior <- max_valor * 1.2  # Aumentamos 20% el tope del eje Y
-    
-    p <- ggplot(data_filtrada, aes(x = "", y = articulos_diferentes)) +
-      geom_boxplot(fill = paleta_colores[2], alpha = 0.7, width = 0.3) +
-      coord_cartesian(ylim = c(0, 400)) +  # Ajusta el eje Y
-      labs(
-        title = "Distribución de Artículos Diferentes Comprados",
-        x = NULL,
-        y = "Cantidad de artículos diferentes"
-      ) +
-      theme_minimal(base_size = 14)  # texto un poco más grande
-    
-    if (!is.na(cliente_valor) && length(cliente_valor) > 0) {
-      p <- p + geom_point(aes(x = "", y = cliente_valor),
-                          color = paleta_colores[1],
-                          size = 4,
-                          shape = 18)
-    }
-    
     p
   })
   
-  
   output$graficoProductos <- renderPlot({
-    df <- cliente_datos()
-    top_n <- as.numeric(input$top_n)
-    if (is.null(df)) {
-      df <- datos_filtrados()
-      titulo <- paste("🌍 Top", top_n, "Productos Globales")
-    } else {
-      titulo <- paste("🏆 Top", top_n, "Productos del Cliente")
+    if (is.null(datos_reactivos$cliente) && is.null(datos_reactivos$filtrados)) {
+      return(
+        ggplot() + 
+          annotate("text", x = 0.5, y = 0.5, label = "NINGUNO", size = 10, color = "gray") + 
+          theme_void() +
+          labs(title = "Indicador de Clientes")
+      )
     }
-    validate(
-      need("articulo_mas_comprado" %in% colnames(df), "La columna 'articulo_mas_comprado' no existe."),
-      need(nrow(df) > 0, "⚠️ No hay datos disponibles.")
-    )
+    df <- if (!is.null(datos_reactivos$cliente)) datos_reactivos$cliente else datos_reactivos$filtrados
+    if (is.null(df$articulo_mas_comprado) || length(df$articulo_mas_comprado) == 0) {
+      return(
+        ggplot() + 
+          annotate("text", x = 0.5, y = 0.5, label = "SIN PRODUCTOS", size = 10, color = "gray") + 
+          theme_void()
+      )
+    }
     productos <- unlist(df$articulo_mas_comprado)
     productos_tabla <- table(productos)
-    productos_df <- sort(productos_tabla, decreasing = TRUE) %>%
-      head(top_n) %>%
-      as.data.frame()
-    colnames(productos_df) <- c("Producto", "Frecuencia")
+    if (length(productos_tabla) == 0) {
+      return(
+        ggplot() + 
+          annotate("text", x = 0.5, y = 0.5, label = "SIN DATOS", size = 10, color = "gray") + 
+          theme_void()
+      )
+    }
+    top_n <- min(as.numeric(input$top_n), length(productos_tabla))  # Evita pedir más de lo disponible
+    productos_df <- data.frame(
+      Producto = names(productos_tabla),
+      Frecuencia = as.numeric(productos_tabla),
+      stringsAsFactors = FALSE
+    )
+    productos_df <- productos_df[order(-productos_df$Frecuencia), ]
+    productos_df <- head(productos_df, top_n)
     ggplot(productos_df, aes(x = reorder(Producto, Frecuencia), y = Frecuencia)) +
-      geom_col(fill = "#2C6B8E") +
+      geom_col(fill = paleta_colores[1]) +
       coord_flip() +
-      labs(title = titulo, x = "Producto", y = "Frecuencia") +
+      labs(
+        title = ifelse(!is.null(datos_reactivos$cliente),
+                       paste("🏆 Top", top_n, "Productos del Cliente"),
+                       paste("🌍 Top", top_n, "Productos Globales")),
+        x = "Producto", 
+        y = "Frecuencia"
+      ) +
       theme_minimal(base_size = 14)
   })
   
   output$graficoRadar <- renderPlot({
-    df <- cliente_datos()
-    validate(need(!is.null(df), "⚠️ Selecciona un cliente para ver su perfil en radar."))
+    req(datos_reactivos$cliente)
+    df <- datos_reactivos$cliente
     
     max_values <- apply(data[, c("frecuencia_compra", "promedio_articulos_por_compra", "articulos_diferentes")], 2, max, na.rm = TRUE)
     min_values <- rep(0, 3)
@@ -308,254 +910,161 @@ server <- function(input, output, session) {
     
     radarchart(radar_data,
                axistype = 1,
-               pcol = rgb(0.2, 0.5, 0.5, 0.9),
-               pfcol = rgb(0.2, 0.5, 0.5, 0.5),
+               pcol = paleta_colores[1],
+               pfcol = scales::alpha(paleta_colores[1], 0.3),
                plwd = 4,
                cglcol = "grey", cglty = 1, axislabcol = "black",
-               caxislabels = seq(0, max(max_values), length.out = 5),
+               caxislabels = round(seq(0, max(max_values), length.out = 5)),
                cglwd = 0.8,
                vlcex = 1.2,
                title = paste("🌐 Perfil Radar - Cliente", df$id_cliente_enc)
     )
   })
   
+  output$grafico3D <- renderPlotly({
+    df <- datos_reactivos$clusterizados
+    plot_ly(df, 
+            x = ~frecuencia_compra, 
+            y = ~promedio_articulos_por_compra, 
+            z = ~articulos_diferentes,
+            color = ~cluster, 
+            colors = paleta_colores[1:5],
+            type = "scatter3d", 
+            mode = "markers",
+            marker = list(size = 5),
+            text = ~paste("ID Cliente:", id_cliente_enc)) %>%
+      layout(scene = list(xaxis = list(title = 'Frecuencia'),
+                          yaxis = list(title = 'Artículos/compra'),
+                          zaxis = list(title = 'Artículos diferentes')))
+  })
+  
   output$graficoRadarCluster <- renderPlot({
-    df <- radar_por_cluster()
-    validate(need(nrow(df) >= 1, "⚠️ No hay datos para graficar."))
-    df <- head(df, 5)
-    data_radar <- df[, 2:4]
+    df <- datos_reactivos$clusterizados
+    
+    resumen <- df %>%
+      group_by(cluster) %>%
+      summarise(
+        Frecuencia = mean(frecuencia_compra, na.rm = TRUE),
+        Promedio = mean(promedio_articulos_por_compra, na.rm = TRUE),
+        Artículos = mean(articulos_diferentes, na.rm = TRUE)
+      )
+    
     data_radar <- rbind(
-      rep(1, ncol(data_radar)),
-      rep(0, ncol(data_radar)),
-      data_radar
+      rep(max(resumen[, -1]) * 1.1, 3),
+      rep(0, 3),
+      resumen[, -1]
     )
     colnames(data_radar) <- c("Frecuencia", "Promedio", "Artículos")
+    
     radarchart(data_radar,
                axistype = 1,
-               pcol = paleta_colores[1:nrow(df)],
-               pfcol = scales::alpha(paleta_colores[1:nrow(df)], 0.3),
+               pcol = paleta_colores[1:nrow(resumen)],
+               pfcol = scales::alpha(paleta_colores[1:nrow(resumen)], 0.3),
                plwd = 3,
-               plty = 1,
-               cglcol = "grey", cglty = 1, cglwd = 0.8,
-               axislabcol = "black", caxislabels = seq(0, 1, 0.25),
-               vlcex = 1.2,
-               pty = 0,
-               pch = NA
+               cglcol = "grey",
+               caxislabels = round(seq(0, max(data_radar), length.out = 5)),
+               title = "🌐 Perfil de Clusters"
     )
     
-    legend("topright",
-           legend = paste("Cluster", df$cluster),
-           col = paleta_colores[1:nrow(df)],
-           lty = 1, lwd = 3, bty = "n")
+    legend("topright", legend = paste("Cluster", resumen$cluster), 
+           col = paleta_colores[1:nrow(resumen)], pch = 19)
   })
   
   output$textoRadarCluster <- renderUI({
     HTML("
-    <div style='padding-top:10px;'>
-      <h5>📌 Interpretación:</h5>
+    <div class='well' style='background-color: #F5F5F5; padding: 15px; border-radius: 8px;'>
+      <h5 style='color: #E2001A;'>📌 Interpretación:</h5>
       <ul>
         <li><b>Frecuencia:</b> Número de veces que el cliente compra en un periodo.</li>
         <li><b>Promedio:</b> Cantidad media de artículos comprados por compra</li>
         <li><b>Artículos:</b> Diversidad de productos distintos comprados.</li>
-        </div>
-  ")
+      </ul>
+    </div>
+    ")
   })
   
-  
-  output$grafico3D <- renderPlotly({
-    df <- datos_clusterizados()
-    plot_ly(df, x = ~frecuencia_compra, y = ~promedio_articulos_por_compra, z = ~articulos_diferentes,
-            color = ~cluster, colors = paleta_colores, type = "scatter3d", mode = "markers",
-            marker = list(size = 10), text = ~paste("ID Cliente:", id_cliente_enc)) %>%
-      layout(title = "🌐 Agrupamiento de Clientes en 3D")
-  })
-  
-  # ======================
-  # TABLAS
-  # ======================
-  output$tablaClientes <- renderDT({
-    df <- datos_filtrados()
-    datatable(df[, c("id_cliente_enc", "frecuencia_compra", "promedio_articulos_por_compra", "articulos_diferentes")],
-              options = list(pageLength = 10), rownames = FALSE)
-  })
-  
-  # ======================
-  # DETALLES DE CLIENTE
-  # ======================
-  output$detalleCliente <- renderUI({
-    df <- cliente_datos()
-    if (is.null(df)) return(h5("Selecciona un cliente para ver el detalle."))
+  output$detalleClusters <- renderUI({
+    resumen <- datos_reactivos$clusterizados %>%  
+      group_by(cluster) %>%
+      summarise(
+        n_clientes = n(),
+        frecuencia_promedio = round(mean(frecuencia_compra, na.rm = TRUE), 1),
+        articulos_promedio = round(mean(promedio_articulos_por_compra, na.rm = TRUE), 1),
+        diversidad_promedio = round(mean(articulos_diferentes, na.rm = TRUE), 1)
+      )
     
-    recomendaciones <- c()
-    if (df$frecuencia_compra < 20) recomendaciones <- c(recomendaciones, "- Incentivar mayor frecuencia de compra con descuentos por visitas recurrentes.")
-    if (df$promedio_articulos_por_compra < 10) recomendaciones <- c(recomendaciones, "- Promocionar ventas cruzadas para aumentar el ticket medio.")
-    if (df$articulos_diferentes < 15) recomendaciones <- c(recomendaciones, "- Sugerir nuevos productos según categoría preferida.")
-    recomendaciones <- c(recomendaciones, "- Revisar historial para ofrecer promociones personalizadas.")
-    
-    wellPanel(
-      h4("👤 Detalle del Cliente"),
-      tags$ul(
-        tags$li(strong("ID Cliente:"), df$id_cliente_enc),
-        tags$li(strong("Frecuencia de compra:"), df$frecuencia_compra),
-        tags$li(strong("Promedio de artículos por compra:"), df$promedio_articulos_por_compra),
-        tags$li(strong("Artículos diferentes totales:"), df$articulos_diferentes),
-        tags$li(strong("Cluster asignado:"), df$cluster)
-      ),
-      h4("🔮 Recomendaciones:"),
-      tags$ul(lapply(recomendaciones, tags$li))
+    tagList(
+      lapply(1:nrow(resumen), function(i) {
+        div(
+          class = "well",
+          style = glue("background-color: #E2001A; color: white; margin-bottom: 15px; border-left: 5px solid #A5000B;"),
+          h4(paste("Cluster", resumen$cluster[i])),
+          p(icon("users"), paste("Clientes:", resumen$n_clientes[i])),
+          p(icon("shopping-cart"), paste("Frecuencia promedio:", resumen$frecuencia_promedio[i], "compras/mes")),
+          p(icon("box"), paste("Artículos por compra:", resumen$articulos_promedio[i], "unidades")),
+          p(icon("boxes"), paste("Productos diferentes:", resumen$diversidad_promedio[i]))
+        )
+      })
     )
   })
   
-  # ======================
-  # DESCARGAS
-  # ======================
-  output$descargar_frecuencia <- downloadHandler(
-    filename = function() {
-      paste0("frecuencia_compra_", Sys.Date(), ".png")
-    },
-    content = function(file) {
-      ggsave(file, plot = {
-        df <- datos_filtrados()
-        cliente_info <- cliente_datos()
-        p <- ggplot(df, aes(x = frecuencia_compra, fill = frecuencia_rango)) +
-          geom_histogram(binwidth = 2, color = "black", alpha = 0.7) +
-          scale_fill_manual(values = paleta_colores) +
-          labs(title = "📊 Distribución de Frecuencia de Compra", x = "Frecuencia", y = "Número de Clientes", fill = "Rango") +
-          theme_minimal()
-        if (!is.null(cliente_info)) p <- p + geom_vline(xintercept = cliente_info$frecuencia_compra, color = "red", linetype = "dashed")
-        p
-      }, device = "png")
-    }
-  )
+  output$tablaClientes <- renderDT({
+    datatable(
+      datos_reactivos$filtrados[, c("id_cliente_enc", "frecuencia_compra", "promedio_articulos_por_compra", "articulos_diferentes")],
+      options = list(pageLength = 10, scrollX = TRUE),
+      rownames = FALSE
+    ) %>% formatRound(columns = 2:4, digits = 1)
+  })
   
-  output$descargar_histograma <- downloadHandler(
-    filename = function() {
-      paste0("distribucion_promedios_", Sys.Date(), ".png")
-    },
-    content = function(file) {
-      ggsave(file, plot = last_plot(), device = "png", width = 8, height = 5)
-    }
-  )
-  
-  output$descargar_barras_articulos <- downloadHandler(
-    filename = function() {
-      paste0("rango_articulos_diferentes_", Sys.Date(), ".png")
-    },
-    content = function(file) {
-      ggsave(file, plot = last_plot(), device = "png", width = 8, height = 5)
-    }
-  )
-  
-  output$descargar_productos <- downloadHandler(
-    filename = function() {
-      paste0("top_productos_", Sys.Date(), ".png")
-    },
-    content = function(file) {
-      ggsave(file, plot = {
-        df <- cliente_datos()
-        top_n <- as.numeric(input$top_n)
-        productos <- df %>% pull(articulo_mas_comprado) %>% unlist() %>% table() %>% sort(decreasing = TRUE)
-        productos_df <- head(data.frame(Producto = names(productos), Frecuencia = as.numeric(productos)), top_n)
-        ggplot(productos_df, aes(x = reorder(Producto, Frecuencia), y = Frecuencia)) +
-          geom_col(fill = "steelblue") +
-          scale_fill_manual(values = paleta_colores) +
-          coord_flip() +
-          labs(title = paste("🏆 Top", top_n, "Productos del Cliente"), x = "Producto", y = "Frecuencia") +
-          theme_minimal()
-      }, device = "png")
-    }
-  )
-  
-  output$descargar_cliente <- downloadHandler(
-    filename = function() {
-      paste0("radar_cliente_", Sys.Date(), ".png")
-    },
-    content = function(file) {
-      png(file, width = 700, height = 700)
-      df <- cliente_datos()
-      
-      max_values <- apply(data[, c("frecuencia_compra", "promedio_articulos_por_compra", "articulos_diferentes")], 2, max, na.rm = TRUE)
-      min_values <- rep(0, 3)
-      
-      radar_data <- rbind(
-        max_values,
-        min_values,
-        df[, c("frecuencia_compra", "promedio_articulos_por_compra", "articulos_diferentes")]
+  output$detalleCliente <- renderUI({
+    df <- datos_reactivos$cliente
+    if (is.null(df)) return(h4("Selecciona un cliente para ver su detalle", style = "color: #666;"))
+    
+    tagList(
+      h4(paste("👤 Cliente ID:", df$id_cliente_enc), style = "color: #E2001A;"),
+      hr(),
+      fluidRow(
+        column(6,
+               div(
+                 class = "well",
+                 h5("Métricas clave:"),
+                 p(strong("Frecuencia de compra:"), df$frecuencia_compra, "compras/mes"),
+                 p(strong("Promedio de artículos por compra:"), df$promedio_articulos_por_compra, "unidades"),
+                 p(strong("Artículos diferentes totales:"), df$articulos_diferentes, "productos")
+               )
+        ),
+        column(6,
+               div(
+                 class = "well",
+                 style = glue("background-color: #E2001A; color: white; border-left: 5px solid #A5000B;"),
+                 h5("Segmento:"),
+                 p(strong("Cluster asignado:"), df$cluster)
+               )
+        )
       )
-      colnames(radar_data) <- c("Frecuencia", "Promedio", "Artículos")
-      
-      radarchart(radar_data,
-                 axistype = 1,
-                 pcol = rgb(0.2, 0.5, 0.5, 0.9),
-                 pfcol = rgb(0.2, 0.5, 0.5, 0.5),
-                 plwd = 4,
-                 cglcol = "grey", cglty = 1, axislabcol = "black",
-                 caxislabels = seq(0, max(max_values), length.out = 5),
-                 cglwd = 0.8,
-                 vlcex = 1.2,
-                 title = paste("🌐 Perfil Radar - Cliente", df$id_cliente_enc)
-      )
-      dev.off()
-    }
-  )
+    )
+  })
   
-  output$descargar_3D <- downloadHandler(
-    filename = function() {
-      paste0("grafico_3d_", Sys.Date(), ".png")
-    },
-    content = function(file) {
-      plot <- plot_ly(datos_clusterizados(), x = ~frecuencia_compra, y = ~promedio_articulos_por_compra, z = ~articulos_diferentes,
-                      color = ~cluster, colors = paleta_colores, type = "scatter3d", mode = "markers",
-                      marker = list(size = 10), text = ~paste("ID Cliente:", id_cliente_enc)) %>%
-        layout(title = "🌐 Agrupamiento de Clientes en 3D")
-      
-      export(plot, file = file)
-    }
-  )
+  # Gráficos para la pestaña de evaluación de algoritmos (placeholders)
+  output$plotPrecisionRecall <- renderPlot({
+    ggplot() + 
+      geom_point(aes(x = c(0.1, 0.3, 0.5, 0.7, 0.9), y = c(0.8, 0.7, 0.6, 0.5, 0.4)), 
+                 color = paleta_colores[1], size = 3) +
+      geom_line(aes(x = c(0.1, 0.3, 0.5, 0.7, 0.9), y = c(0.8, 0.7, 0.6, 0.5, 0.4)), 
+                color = paleta_colores[1]) +
+      labs(title = "Curva Precision-Recall", x = "Recall", y = "Precision") +
+      theme_minimal()
+  })
   
-  output$descargar_cluster <- downloadHandler(
-    filename = function() {
-      paste0("radar_cluster_", Sys.Date(), ".png")
-    },
-    content = function(file) {
-      png(file, width = 700, height = 700)
-      df <- radar_por_cluster()
-      data_radar <- df[, 2:4]
-      data_radar <- rbind(
-        rep(1, ncol(data_radar)),
-        rep(0, ncol(data_radar)),
-        data_radar
-      )
-      colnames(data_radar) <- c("Frecuencia", "Promedio", "Artículos")
-      radarchart(data_radar,
-                 axistype = 1,
-                 pcol = paleta_colores[1:nrow(df)],
-                 pfcol = scales::alpha(paleta_colores[1:nrow(df)], 0.3),
-                 plwd = 3,
-                 plty = 1,
-                 cglcol = "grey", cglty = 1, cglwd = 0.8,
-                 axislabcol = "black", caxislabels = seq(0, 1, 0.25),
-                 vlcex = 1.2,
-                 pty = 0,
-                 pch = NA
-      )
-      
-      legend("topright",
-             legend = paste("Cluster", df$cluster),
-             col = paleta_colores[1:nrow(df)],
-             lty = 1, lwd = 3, bty = "n")
-      dev.off()
-    }
-  )
+  output$plotIndicadoresError <- renderPlot({
+    ggplot() + 
+      geom_col(aes(x = c("RMSE", "MAE"), y = c(0.5, 0.3)), 
+               fill = paleta_colores[c(1, 5)], width = 0.5) +
+      labs(title = "Indicadores de Error", x = "Métrica", y = "Valor") +
+      theme_minimal()
+  })
 }
 
-# ======================
-# EJECUCIÓN DE LA APP
-# ======================
+# Ejecutar la aplicación
 shinyApp(ui, server)
 
-
-
-# Evaluacion algoritmos recomendacion
-# -- Precision-Recall - 1 Grafico
-# -- Indicadores error -1 Grafico
