@@ -6,16 +6,13 @@ library(recommenderlab)
 
 
 ################################# CARGAR DATOS #################################
-tickets <- readRDS("Datos/Transformados/tickets.RDS")
 matriz_final <- readRDS("Datos/Resultados/matriz_final.rds")
-matriz <- as(matriz_final, "matrix")
-matriz[is.na(matriz)] <- 0
 
 
 
 ################################# ESTADISTICOS #################################
 # Estadisticos e histogramas a nivel usuario/item
-max(matriz, na.rm = T); min(matriz, na.rm = T)
+max(as(matriz_final, "matrix"), na.rm = T); min(as(matriz_final, "matrix"), na.rm = T)
 
 rmeans <- rowMeans(matriz_final)
 cmeans <- colMeans(matriz_final)
@@ -34,10 +31,10 @@ crear_histograma <- function(datos, titulo = "Histograma", xlab = "Valor", ylab 
     theme_minimal()
 }
 
-crear_histograma(rmeans, titulo = "Promedios por Usuario", xlab = "Promedio", ylab = "Cantidad de Usuarios")
-crear_histograma(cmeans, titulo = "Promedios por Item", xlab = "Promedio", ylab = "Cantidad de Items")
-crear_histograma(rcounts, titulo = "Conteo por Usuario", xlab = "Número de Items", ylab = "Cantidad de Usuarios")
-crear_histograma(ccounts, titulo = "Conteo por Item", xlab = "Número de Usuarios", ylab = "Cantidad de Items")
+crear_histograma(rmeans, titulo = "Promedio de unidades compradas por Usuario", xlab = "Promedio", ylab = "Cantidad de Usuarios")
+crear_histograma(cmeans, titulo = "Promedio de unidades compradas por Item", xlab = "Promedio", ylab = "Cantidad de Items")
+crear_histograma(rcounts, titulo = "Conteo de items comprados por Usuario", xlab = "Número de Items", ylab = "Cantidad de Usuarios")
+crear_histograma(ccounts, titulo = "Conteo de unidades compradas por Item", xlab = "Número de Usuarios", ylab = "Cantidad de Items")
 
 
 # REDUCIR MÁS LA DIMENSIONALIDAD PARA COMPARAR ALGORITMOS:
@@ -54,22 +51,22 @@ ccounts_red <- colCounts(matriz_red)
 
 # HISTOGRAMAS REDUCIDOS:
 crear_histograma(rmeans_red, 
-                 titulo = "Promedios por Usuario (Reducido)", 
+                 titulo = "Promedio de unidades compradas por Usuario (Reducido)", 
                  xlab = "Promedio", 
                  ylab = "Cantidad de Usuarios")
 
 crear_histograma(cmeans_red, 
-                 titulo = "Promedios por Item (Reducido)", 
+                 titulo = "Promedio de unidades compradas por Item (Reducido)", 
                  xlab = "Promedio", 
                  ylab = "Cantidad de Items")
 
 crear_histograma(rcounts_red, 
-                 titulo = "Conteo por Usuario (Reducido)", 
+                 titulo = "Conteo de items comprados por Usuario (Reducido)", 
                  xlab = "Número de Items", 
                  ylab = "Cantidad de Usuarios")
 
 crear_histograma(ccounts_red, 
-                 titulo = "Conteo por Item (Reducido)", 
+                 titulo = "Conteo de unidades compradas por Item (Reducido)", 
                  xlab = "Número de Usuarios", 
                  ylab = "Cantidad de Items")
 
@@ -94,7 +91,7 @@ algos
 # TOP N:
 eval_topN <- readRDS("Datos/Resultados/eval_topN.rds")
 #eval_topN <- evaluate(e, algos, type = "topNList", n = c(1,3,5))
-saveRDS(eval_topN, "Datos/Resultados/eval_topN.rds")
+#saveRDS(eval_topN, "Datos/Resultados/eval_topN.rds")
 
 plot(eval_topN, "prec/rec")
 getConfusionMatrix(eval_topN[["Random"]])[[1]]
@@ -148,7 +145,7 @@ ggplot(df_eval_topN, aes(x = recall, y = precision)) +
 # RATINGS:
 eval_ratings <- readRDS("Datos/Resultados/eval_ratings.rds")
 #eval_ratings <- evaluate(e, algos, type = "ratings", n = c(1,3,5))
-saveRDS(eval_ratings, "Datos/Resultados/eval_ratings.rds")
+#saveRDS(eval_ratings, "Datos/Resultados/eval_ratings.rds")
 
 plot(eval_ratings, "prec/rec")
 getConfusionMatrix(eval_ratings[["Random"]])[[1]]
@@ -184,58 +181,3 @@ ggplot(df_long, aes(x = algoritmo, y = valor, fill = algoritmo)) +
     strip.text = element_text(face = "bold"),
     legend.position = "none"
   )
-
-
-
-############################## NOVELTY Y COVERAGE ##############################
-# NOVELTY:
-Modelo_Popular <- Recommender(getData(e, "train"), method = "POPULAR")
-Pred_Popular <- predict(Modelo_Popular, getData(e, "known"), type = "ratings")
-Mat_Pred_Popular <- as(Pred_Popular, "matrix")
-
-Modelo_SVDF5 <- Recommender(getData(e, "train"), method = "SVDF", param = list(k = 5))
-Pred_SVDF5 <- predict(Modelo_SVDF5, getData(e, "known"), type = "ratings")
-Mat_Pred_SVDF5 <- as(Pred_SVDF5, "matrix")
-
-#vamos a mirar cuales los productos más frecuentemente sugeridos
-limite <- quantile(apply(Mat_Pred_SVDF5, 2, function(x){
-  return(sum(!is.na(x)))
-}), 0.75)
-vuelta <- t(Mat_Pred_SVDF5)
-dim(vuelta)
-summary(colSums(Mat_Pred_SVDF5, na.rm = TRUE))
-itemsSeleccionados <- vuelta[colSums(Mat_Pred_SVDF5, na.rm = TRUE) >= limite, ]
-dim(itemsSeleccionados)
-rownames(itemsSeleccionados)
-
-# Estimaciones de suma de ratings acumulan(frecuentemente altamente valorados)
-intersect(rownames(itemsSeleccionados), Modelo_Popular@model[["topN"]]@itemLabels[1:6])
-
-
-
-# COVERAGE:
-## POPULAR:
-p_cov_popular <- predict(Modelo_Popular, getData(e, "known"))
-p_cov_popular
-pm_cov_popular <- as(p_cov_popular, "matrix")
-head(pm_cov_popular)
-dim(pm_cov_popular)
-# Ver cuantos valores diferentes de NA hay en las predicciones
-notNA_sum <- function(x) {
-  return(sum(!is.na(x)))
-}
-# USER-coverage --> Por filas:
-hist(apply(pm_cov_popular, 1, notNA_sum))
-# ITEM-coverage --> Por columnas:
-hist(apply(pm_cov_popular, 2, notNA_sum))
-
-## SVDFk5:
-p_cov_svdf5 <- predict(Modelo_SVDF5, getData(e, "known"))
-p_cov_svdf5
-pm_cov_svdf5 <- as(p_cov_svdf5, "matrix")
-head(pm_cov_svdf5)
-dim(pm_cov_svdf5)
-# USER-coverage --> Por filas:
-hist(apply(pm_cov_svdf5, 1, notNA_sum))
-# ITEM-coverage --> Por columnas:
-hist(apply(pm_cov_svdf5, 2, notNA_sum))
