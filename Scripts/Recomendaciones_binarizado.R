@@ -24,6 +24,7 @@ sparse_matriz_bin <- Matrix::sparseMatrix(
   dims = dim(matriz),
   dimnames = dimnames(matriz)
 )
+saveRDS(sparse_matriz_bin, "Datos/Transformados/sparse_matriz_bin.RDS")
 
 
 
