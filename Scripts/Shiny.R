@@ -10,7 +10,6 @@ library(fmsb)
 library(glue)
 library(tidyr)
 library(recommenderlab)
-
 # ======================
 # CONFIGURACIÓN INICIAL - Estilo Eroski
 # ======================
@@ -46,6 +45,31 @@ data <- data %>%
                           labels = c("Muy pocos (≤25)", "Pocos (26-50)", "Varios (51-75)", "Muchos (>75)"), right = TRUE),
     cliente_num = row_number()
   )
+
+# Crear carpeta www si no existe
+if (!dir.exists("www")) {
+  dir.create("www")
+}
+
+# Copiar la imagen a la carpeta www (si no está ya ahí)
+if (!file.exists(file.path("www", "foto.jpg"))) {
+  file.copy("ruta/origen/foto.jpg", "www/foto.jpg", overwrite = TRUE)
+}
+
+load_image_base64 <- function(image_name) {
+  image_path <- file.path("www", image_name)
+  if (!file.exists(image_path)) {
+    warning("Imagen no encontrada: ", image_path)
+    return(NULL)
+  }
+  img_base64 <- base64enc::base64encode(image_path)
+  paste0("data:image/jpeg;base64,", img_base64)
+}
+
+# Cargar todas las imágenes
+img_gaizka <- load_image_base64("foto.jpg")
+img_ander <- load_image_base64("ander.jpg")
+img_diego <- load_image_base64("diego.jpg")
 
 # Cargar datos para los gráficos de evaluación de algoritmos
 matriz_final_rec <- readRDS("Datos/Resultados/matriz_final.rds")
@@ -392,7 +416,11 @@ ui <- fluidPage(
                   div(class = "team-card",
                       style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
                       div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
-                          img(src = "gaizka.jpg", style = "height: 100%; width: auto; object-fit: cover;")
+                          if (!is.null(img_gaizka)) {
+                            img(src = img_gaizka, style = "height: 100%; width: auto; object-fit: cover;")
+                          } else {
+                            div(style = "color: white;", "Imagen no disponible")
+                          }
                       ),
                       div(style = "padding: 20px; text-align: center;",
                           h4("Gaizka San Miguel", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
@@ -405,12 +433,16 @@ ui <- fluidPage(
                   div(class = "team-card",
                       style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
                       div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
-                          img(src = "foto2.jpg", style = "height: 100%; width: auto; object-fit: cover;")
+                          if (!is.null(img_ander)) {
+                            img(src = img_ander, style = "height: 100%; width: auto; object-fit: cover;")
+                          } else {
+                            div(style = "color: white;", "Imagen no disponible")
+                          }
                       ),
                       div(style = "padding: 20px; text-align: center;",
-                          h4("Nombre Apellido", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
+                          h4("Ander Duñabeitia", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
                           p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 15px; margin: 0;", 
-                            "«Frase inspiradora»")
+                            "«Ten disciplina»")
                       )
                   ),
                   
@@ -418,12 +450,16 @@ ui <- fluidPage(
                   div(class = "team-card",
                       style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
                       div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
-                          img(src = "foto3.jpg", style = "height: 100%; width: auto; object-fit: cover;")
+                          if (!is.null(img_diego)) {
+                            img(src = img_diego, style = "height: 100%; width: auto; object-fit: cover;")
+                          } else {
+                            div(style = "color: white;", "Imagen no disponible")
+                          }
                       ),
                       div(style = "padding: 20px; text-align: center;",
-                          h4("Nombre Apellido", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
+                          h4("Diego Palacios", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
                           p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 15px; margin: 0;", 
-                            "«Frase inspiradora»")
+                            "«Escalando se llega alto»")
                       )
                   )
               ),
@@ -434,12 +470,16 @@ ui <- fluidPage(
                   div(class = "team-card",
                       style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
                       div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
-                          img(src = "foto4.jpg", style = "height: 100%; width: auto; object-fit: cover;")
+                          if (!is.null(img_gaizka)) {
+                            img(src = img_gaizka, style = "height: 100%; width: auto; object-fit: cover;")
+                          } else {
+                            div(style = "color: white;", "Imagen no disponible")
+                          }
                       ),
                       div(style = "padding: 20px; text-align: center;",
-                          h4("Nombre Apellido", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
+                          h4("Gaizka San Miguel", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
                           p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 15px; margin: 0;", 
-                            "«Frase inspiradora»")
+                            "«Siempre se amable»")
                       )
                   ),
                   
@@ -447,12 +487,16 @@ ui <- fluidPage(
                   div(class = "team-card",
                       style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
                       div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
-                          img(src = "foto5.jpg", style = "height: 100%; width: auto; object-fit: cover;")
+                          if (!is.null(img_gaizka)) {
+                            img(src = img_gaizka, style = "height: 100%; width: auto; object-fit: cover;")
+                          } else {
+                            div(style = "color: white;", "Imagen no disponible")
+                          }
                       ),
                       div(style = "padding: 20px; text-align: center;",
-                          h4("Nombre Apellido", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
+                          h4("Gaizka San Miguel", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
                           p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 15px; margin: 0;", 
-                            "«Frase inspiradora»")
+                            "«Siempre se amable»")
                       )
                   ),
                   
@@ -460,21 +504,25 @@ ui <- fluidPage(
                   div(class = "team-card",
                       style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
                       div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
-                          img(src = "foto6.jpg", style = "height: 100%; width: auto; object-fit: cover;")
+                          if (!is.null(img_gaizka)) {
+                            img(src = img_gaizka, style = "height: 100%; width: auto; object-fit: cover;")
+                          } else {
+                            div(style = "color: white;", "Imagen no disponible")
+                          }
                       ),
                       div(style = "padding: 20px; text-align: center;",
-                          h4("Nombre Apellido", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
+                          h4("Gaizka San Miguel", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
                           p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 15px; margin: 0;", 
-                            "«Frase inspiradora»")
+                            "«Siempre se amable»")
                       )
                   )
+              )
               )
             )
           )
         )
       )
-    )
-  ),
+    ),
   
   # Subportada Tendencias (sin cambios)
   hidden(
