@@ -8,6 +8,8 @@ library(DT)
 library(dplyr)
 library(fmsb)
 library(glue)
+library(tidyr)
+library(recommenderlab)
 
 # ======================
 # CONFIGURACIÓN INICIAL - Estilo Eroski
@@ -44,6 +46,65 @@ data <- data %>%
                           labels = c("Muy pocos (≤25)", "Pocos (26-50)", "Varios (51-75)", "Muchos (>75)"), right = TRUE),
     cliente_num = row_number()
   )
+
+# Cargar datos para los gráficos de evaluación de algoritmos
+matriz_final_rec <- readRDS("Datos/Resultados/matriz_final.rds")
+rmeans <- rowMeans(matriz_final_rec)
+cmeans <- colMeans(matriz_final_rec)
+rcounts <- rowCounts(matriz_final_rec)
+ccounts <- colCounts(matriz_final_rec)
+
+# Reducir la dimensionalidad de la matriz
+matriz_red <- matriz_final_rec[rowCounts(matriz_final_rec) > 80,]
+matriz_red <- matriz_red[,colCounts(matriz_final_rec) > 300]
+rmeans_red <- rowMeans(matriz_red)
+cmeans_red <- colMeans(matriz_red)
+rcounts_red <- rowCounts(matriz_red)
+ccounts_red <- colCounts(matriz_red)
+
+# Cargar los resultados de evaluación de los algoritmos
+eval_topN <- readRDS("Datos/Resultados/eval_topN.rds")
+eval_ratings <- readRDS("Datos/Resultados/eval_ratings.rds")
+
+# Función auxiliar para convertir los resultados de la evaluación a un dataframe
+eval_a_df <- function(eval_list) {
+  dfs <- list()
+  algs <- names(eval_list)
+  
+  for (i in seq_along(eval_list)) {
+    df <- as.data.frame(getConfusionMatrix(eval_list[[i]])[[1]])
+    df$algoritmo <- algs[i]
+    dfs[[i]] <- df
+  }
+  
+  df_combinado <- do.call(rbind, dfs)
+  df_combinado <- df_combinado[, c("algoritmo", setdiff(names(df_combinado), "algoritmo"))]
+  return(df_combinado)
+}
+
+# Preparar los dataframes para los gráficos específicos de recomendadores
+df_eval_topN <- eval_a_df(eval_topN)
+df_eval_topN$algoritmo <- factor(df_eval_topN$algoritmo, levels = unique(df_eval_topN$algoritmo))
+
+df_eval_ratings <- eval_a_df(eval_ratings)
+df_eval_ratings$algoritmo <- factor(df_eval_ratings$algoritmo, levels = unique(df_eval_ratings$algoritmo))
+df_long <- pivot_longer(
+  data = df_eval_ratings, 
+  cols = c(RMSE, MSE, MAE), 
+  names_to = "indicador", 
+  values_to = "valor"
+)
+
+# Función para crear histogramas
+crear_histograma <- function(datos, titulo = "Histograma", xlab = "Valor", ylab = "Frecuencia", bins = 10) {
+  df <- data.frame(valor = datos)
+  
+  ggplot(df, aes(x = valor)) +
+    geom_histogram(bins = bins, fill = "#E60026", color = "black", alpha = 0.7) +
+    labs(title = titulo, x = xlab, y = ylab) +
+    theme_minimal() +
+    theme(plot.title = element_text(hjust = 0.5, face = "bold"))
+}
 
 # ======================
 # INTERFAZ DE USUARIO
@@ -305,6 +366,7 @@ ui <- fluidPage(
       )
     )
   ),
+  
   # Subportada Perfiles (sin cambios)
   hidden(
     div(
@@ -330,7 +392,7 @@ ui <- fluidPage(
                   div(class = "team-card",
                       style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
                       div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
-                          img(src = "images/gaizka.jpg", style = "height: 100%; width: auto; object-fit: cover;")
+                          img(src = "gaizka.jpg", style = "height: 100%; width: auto; object-fit: cover;")
                       ),
                       div(style = "padding: 20px; text-align: center;",
                           h4("Gaizka San Miguel", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
@@ -447,7 +509,7 @@ ui <- fluidPage(
     )
   ),
   
-  # Panel Analítico Principal (sin cambios)
+  # Panel Analítico Principal (con nuevas pestañas para los gráficos)
   hidden(
     div(
       id = "panel_principal",
@@ -465,7 +527,7 @@ ui <- fluidPage(
                 "frecuencia_cat", 
                 "Rango de frecuencia de compra:", 
                 choices = levels(data$frecuencia_rango), 
-                selected = levels(data$frecuencia_rango), 
+                selected = levels(data$frecuencia_rango),
                 multiple = TRUE,
                 options = list(`actions-box` = TRUE)
               ),
@@ -473,7 +535,7 @@ ui <- fluidPage(
                 "promedio_cat", 
                 "Promedio de artículos por compra:", 
                 choices = levels(data$promedio_rango), 
-                selected = levels(data$promedio_rango), 
+                selected = levels(data$promedio_rango),
                 multiple = TRUE,
                 options = list(`actions-box` = TRUE)
               ),
@@ -481,7 +543,7 @@ ui <- fluidPage(
                 "articulos_cat", 
                 "Rango de artículos diferentes:", 
                 choices = levels(data$articulos_rango), 
-                selected = levels(data$articulos_rango), 
+                selected = levels(data$articulos_rango),
                 multiple = TRUE,
                 options = list(`actions-box` = TRUE)
               ),
@@ -592,16 +654,39 @@ ui <- fluidPage(
                   )
                 ),
                 
-                # Pestaña 3: Evaluación de Algoritmos
+                # Pestaña 3: Evaluación de Algoritmos (actualizada con nuevos gráficos)
                 tabPanel(
                   "Evaluación de Algoritmos",
                   tabsetPanel(
+                    tabPanel(
+                      "Estadísticos de Datos",
+                      fluidRow(
+                        column(6, h3("Estadísticos de Matriz Completa")),
+                        column(6, h3("Estadísticos de Matriz Reducida"))
+                      ),
+                      fluidRow(
+                        column(6, plotOutput("hist_rmeans", height = "300px")),
+                        column(6, plotOutput("hist_rmeans_red", height = "300px"))
+                      ),
+                      fluidRow(
+                        column(6, plotOutput("hist_cmeans", height = "300px")),
+                        column(6, plotOutput("hist_cmeans_red", height = "300px"))
+                      ),
+                      fluidRow(
+                        column(6, plotOutput("hist_rcounts", height = "300px")),
+                        column(6, plotOutput("hist_rcounts_red", height = "300px"))
+                      ),
+                      fluidRow(
+                        column(6, plotOutput("hist_ccounts", height = "300px")),
+                        column(6, plotOutput("hist_ccounts_red", height = "300px"))
+                      )
+                    ),
                     tabPanel(
                       "Precision-Recall",
                       div(
                         class = "card",
                         div(class = "card-header", "Curva Precision-Recall"),
-                        div(class = "card-body", plotOutput("plotPrecisionRecall"))
+                        div(class = "card-body", plotOutput("plot_precision_recall", height = "500px"))
                       )
                     ),
                     tabPanel(
@@ -609,7 +694,7 @@ ui <- fluidPage(
                       div(
                         class = "card",
                         div(class = "card-header", "Indicadores de Error"),
-                        div(class = "card-body", plotOutput("plotIndicadoresError"))
+                        div(class = "card-body", plotOutput("plot_metrics_ratings", height = "500px"))
                       )
                     )
                   )
@@ -782,6 +867,103 @@ server <- function(input, output, session) {
   })
   
   # Gráficos reactivos
+  
+  output$hist_rmeans <- renderPlot({
+    crear_histograma(rmeans, 
+                     titulo = "Promedio de unidades compradas por Usuario", 
+                     xlab = "Promedio", 
+                     ylab = "Cantidad de Usuarios")
+  })
+  
+  output$hist_cmeans <- renderPlot({
+    crear_histograma(cmeans, 
+                     titulo = "Promedio de unidades compradas por Item", 
+                     xlab = "Promedio", 
+                     ylab = "Cantidad de Items")
+  })
+  
+  output$hist_rcounts <- renderPlot({
+    crear_histograma(rcounts, 
+                     titulo = "Conteo de items comprados por Usuario", 
+                     xlab = "Número de Items", 
+                     ylab = "Cantidad de Usuarios")
+  })
+  
+  output$hist_ccounts <- renderPlot({
+    crear_histograma(ccounts, 
+                     titulo = "Conteo de unidades compradas por Item", 
+                     xlab = "Número de Usuarios", 
+                     ylab = "Cantidad de Items")
+  })
+  
+  # --- Histograms de la Matriz Reducida ---
+  output$hist_rmeans_red <- renderPlot({
+    crear_histograma(rmeans_red, 
+                     titulo = "Promedio de unidades compradas por Usuario (Reducido)", 
+                     xlab = "Promedio", 
+                     ylab = "Cantidad de Usuarios")
+  })
+  
+  output$hist_cmeans_red <- renderPlot({
+    crear_histograma(cmeans_red, 
+                     titulo = "Promedio de unidades compradas por Item (Reducido)", 
+                     xlab = "Promedio", 
+                     ylab = "Cantidad de Items")
+  })
+  
+  output$hist_rcounts_red <- renderPlot({
+    crear_histograma(rcounts_red, 
+                     titulo = "Conteo de items comprados por Usuario (Reducido)", 
+                     xlab = "Número de Items", 
+                     ylab = "Cantidad de Usuarios")
+  })
+  
+  output$hist_ccounts_red <- renderPlot({
+    crear_histograma(ccounts_red, 
+                     titulo = "Conteo de unidades compradas por Item (Reducido)", 
+                     xlab = "Número de Usuarios", 
+                     ylab = "Cantidad de Items")
+  })
+  
+  # --- Gráficos de Evaluación de Recomendadores ---
+  
+  # Gráfico de Precision-Recall
+  output$plot_precision_recall <- renderPlot({
+    ggplot(df_eval_topN, aes(x = recall, y = precision)) +
+      geom_line(aes(color = algoritmo), linewidth = 0.57) +
+      geom_point(aes(color = algoritmo, shape = algoritmo), size = 2.8) +
+      labs(
+        title = "Comparación Precision-Recall por Algoritmo",
+        x = "Recall",
+        y = "Precision",
+        color = "Algoritmo",
+        shape = "Algoritmo"
+      ) +
+      scale_shape_manual(values = 1:length(unique(df_eval_topN$algoritmo))) +
+      theme(
+        plot.title = element_text(hjust = 0.5, face = "bold"),
+        axis.title = element_text(face = "bold")
+      )
+  })
+  
+  # Gráfico de Métricas de Ratings (RMSE, MSE, MAE)
+  output$plot_metrics_ratings <- renderPlot({
+    ggplot(df_long, aes(x = algoritmo, y = valor, fill = algoritmo)) +
+      geom_col(width = 0.7) +
+      facet_wrap(~ indicador, scales = "free_y", nrow = 1) +
+      labs(
+        title = "Comparación de Métricas por Algoritmo",
+        x = "Algoritmo",
+        y = "Valor"
+      ) +
+      theme(
+        plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+        axis.text.x = element_text(angle = 45, hjust = 1),
+        strip.text = element_text(face = "bold"),
+        legend.position = "none"
+      )
+  })
+  
   output$scatterPlotFrecuencia <- renderPlot({
     req(datos_reactivos$filtrados)
     df <- datos_reactivos$filtrados
@@ -1067,3 +1249,4 @@ server <- function(input, output, session) {
 
 # Ejecutar la aplicación
 shinyApp(ui, server)
+
