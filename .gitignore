@@ -1,7 +1,7 @@
-.Rproj.user
-.Rhistory
-.RData
-.Ruserdata
-.arff
-.csv
-.png
+*.Rproj.user
+*.Rhistory
+*.RData
+*.Ruserdata
+*.arff
+*.csv
+*.png
