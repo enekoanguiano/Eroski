@@ -10,6 +10,10 @@ library(fmsb)
 library(glue)
 library(tidyr)
 library(recommenderlab)
+<<<<<<< HEAD
+=======
+
+>>>>>>> 2fcfdb458fcf287d846a5956f05ed32f2e982b37
 # ======================
 # CONFIGURACIÓN INICIAL - Estilo Eroski
 # ======================
@@ -46,6 +50,7 @@ data <- data %>%
     cliente_num = row_number()
   )
 
+<<<<<<< HEAD
 # Crear carpeta www si no existe
 if (!dir.exists("www")) {
   dir.create("www")
@@ -74,6 +79,8 @@ img_maren <- load_image_base64("maren.jpg")
 img_eneko <- load_image_base64("eneko.jpg")
 img_maria <- load_image_base64("maria.jpg")
 
+=======
+>>>>>>> 2fcfdb458fcf287d846a5956f05ed32f2e982b37
 # Cargar datos para los gráficos de evaluación de algoritmos
 matriz_final_rec <- readRDS("Datos/Resultados/matriz_final.rds")
 rmeans <- rowMeans(matriz_final_rec)
@@ -133,6 +140,7 @@ crear_histograma <- function(datos, titulo = "Histograma", xlab = "Valor", ylab 
     theme(plot.title = element_text(hjust = 0.5, face = "bold"))
 }
 
+<<<<<<< HEAD
 
 top_5_global <- data %>%
   unnest(articulo_mas_comprado) %>%
@@ -141,6 +149,8 @@ top_5_global <- data %>%
   head(5) %>%
   pull(articulo_mas_comprado)
 
+=======
+>>>>>>> 2fcfdb458fcf287d846a5956f05ed32f2e982b37
 # ======================
 # INTERFAZ DE USUARIO
 # ======================
@@ -459,6 +469,7 @@ ui <- fluidPage(
               div(style = "display: flex; justify-content: center; gap: 30px; width: 100%;",
                   # Ficha 1 (Gaizka)
                   div(class = "team-card",
+<<<<<<< HEAD
                       style = "width: 250px; height: 500px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column;",
                       div(style = "background: #E2001A; height: 280px; display: flex; justify-content: center; align-items: center; overflow: hidden; position: relative;",
                           if (!is.null(img_gaizka)) {
@@ -466,6 +477,11 @@ ui <- fluidPage(
                           } else {
                             div(style = "color: white;", "Imagen no disponible")
                           }
+=======
+                      style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
+                      div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
+                          img(src = "gaizka.jpg", style = "height: 100%; width: auto; object-fit: cover;")
+>>>>>>> 2fcfdb458fcf287d846a5956f05ed32f2e982b37
                       ),
                       div(style = "padding: 20px; text-align: center; flex-grow: 1; display: flex; flex-direction: column; justify-content: center;",
                           h4("Gaizka San Miguel", style = "color: #E2001A; margin: 0 0 5px 0; font-size: 20px; font-weight: bold;"),
@@ -616,6 +632,7 @@ ui <- fluidPage(
             div(
               class = "sidebar-panel",
               h4("Filtros de Cliente", style = "color: #E2001A; margin-top: 0;"),
+<<<<<<< HEAD
               
               # Filtros comunes (solo visibles en Perfil de Cliente y Detalle de Cliente)
               conditionalPanel(
@@ -644,6 +661,31 @@ ui <- fluidPage(
                   multiple = TRUE,
                   options = list(`actions-box` = TRUE)
                 )
+=======
+              pickerInput(
+                "frecuencia_cat", 
+                "Rango de frecuencia de compra:", 
+                choices = levels(data$frecuencia_rango), 
+                selected = levels(data$frecuencia_rango),
+                multiple = TRUE,
+                options = list(`actions-box` = TRUE)
+              ),
+              pickerInput(
+                "promedio_cat", 
+                "Promedio de artículos por compra:", 
+                choices = levels(data$promedio_rango), 
+                selected = levels(data$promedio_rango),
+                multiple = TRUE,
+                options = list(`actions-box` = TRUE)
+              ),
+              pickerInput(
+                "articulos_cat", 
+                "Rango de artículos diferentes:", 
+                choices = levels(data$articulos_rango), 
+                selected = levels(data$articulos_rango),
+                multiple = TRUE,
+                options = list(`actions-box` = TRUE)
+>>>>>>> 2fcfdb458fcf287d846a5956f05ed32f2e982b37
               ),
               
               conditionalPanel(
