@@ -70,6 +70,8 @@ load_image_base64 <- function(image_name) {
 img_gaizka <- load_image_base64("foto.jpg")
 img_ander <- load_image_base64("ander.jpg")
 img_diego <- load_image_base64("diego.jpg")
+img_maren <- load_image_base64("maren.jpg")
+
 
 # Cargar datos para los gráficos de evaluación de algoritmos
 matriz_final_rec <- readRDS("Datos/Resultados/matriz_final.rds")
@@ -470,16 +472,16 @@ ui <- fluidPage(
                   div(class = "team-card",
                       style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
                       div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
-                          if (!is.null(img_gaizka)) {
-                            img(src = img_gaizka, style = "height: 100%; width: auto; object-fit: cover;")
+                          if (!is.null(img_maren)) {
+                            img(src = img_maren, style = "height: 100%; width: auto; object-fit: cover;")
                           } else {
                             div(style = "color: white;", "Imagen no disponible")
                           }
                       ),
                       div(style = "padding: 20px; text-align: center;",
-                          h4("Gaizka San Miguel", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
+                          h4("Maren Basterrechea", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
                           p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 15px; margin: 0;", 
-                            "«Siempre se amable»")
+                            "«Lo difícil solo tarda un poco más»")
                       )
                   ),
                   
