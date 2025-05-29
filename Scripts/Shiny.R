@@ -71,7 +71,8 @@ img_gaizka <- load_image_base64("foto.jpg")
 img_ander <- load_image_base64("ander.jpg")
 img_diego <- load_image_base64("diego.jpg")
 img_maren <- load_image_base64("maren.jpg")
-
+img_eneko <- load_image_base64("eneko.jpg")
+img_maria <- load_image_base64("maria.jpg")
 
 # Cargar datos para los gráficos de evaluación de algoritmos
 matriz_final_rec <- readRDS("Datos/Resultados/matriz_final.rds")
@@ -131,6 +132,14 @@ crear_histograma <- function(datos, titulo = "Histograma", xlab = "Valor", ylab 
     theme_minimal() +
     theme(plot.title = element_text(hjust = 0.5, face = "bold"))
 }
+
+
+top_5_global <- data %>%
+  unnest(articulo_mas_comprado) %>%
+  count(articulo_mas_comprado) %>%
+  arrange(desc(n)) %>%
+  head(5) %>%
+  pull(articulo_mas_comprado)
 
 # ======================
 # INTERFAZ DE USUARIO
@@ -330,32 +339,31 @@ ui <- fluidPage(
     
     div(
       class = "feature-container",
-      # Bloque Segmentación (solo título/icono)
+      # Tarjetas clickeables con cursor pointer añadido directamente
       div(
-        class = "feature-card",
+        class = "feature-card", 
         id = "card_segmentacion",
+        style = "cursor: pointer;",
         div(
           class = "text-center",
           div(class = "feature-icon", icon("user-tie", class = "fa-3x")),
           h3("Nuestro Cliente")
         )
       ),
-      
-      # Bloque Perfiles (solo título/icono)
       div(
-        class = "feature-card",
+        class = "feature-card", 
         id = "card_perfiles",
+        style = "cursor: pointer;",
         div(
           class = "text-center",
           div(class = "feature-icon", icon("users", class = "fa-3x")),
           h3("Nosotros")
         )
       ),
-      
-      # Bloque Tendencias (solo título/icono)
       div(
-        class = "feature-card",
+        class = "feature-card", 
         id = "card_tendencias",
+        style = "cursor: pointer;",
         div(
           class = "text-center",
           div(class = "feature-icon", icon("magnifying-glass-chart", class = "fa-3x")),
@@ -399,13 +407,48 @@ ui <- fluidPage(
       id = "subportada_perfiles",
       div(
         class = "container",
+        # Botón de Instagram - Versión con diseño personalizado
+        div(
+          style = "position: absolute; top: 20px; right: 20px; z-index: 1000;",
+          a(
+            href = "https://www.instagram.com/eroski_vo/",
+            target = "_blank",
+            div(
+              style = paste(
+                "width: 44px; height: 44px; background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%);",
+                "border-radius: 12px; display: flex; justify-content: center; align-items: center;",
+                "box-shadow: 0 2px 8px rgba(0,0,0,0.15); cursor: pointer; transition: all 0.3s ease;",
+                "border: 2px solid white;",
+                "&:hover { transform: scale(1.1); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }"
+              ),
+              div(
+                style = paste(
+                  "width: 22px; height: 22px; border: 2px solid white; border-radius: 5px;",
+                  "display: flex; justify-content: center; align-items: center; position: relative;"
+                ),
+                div(
+                  style = paste(
+                    "width: 5px; height: 5px; background: white; border-radius: 50%;",
+                    "position: absolute; top: 2px;"
+                  )
+                ),
+                div(
+                  style = paste(
+                    "width: 2px; height: 2px; background: white; border-radius: 50%;",
+                    "position: absolute; bottom: 2px; right: 2px;"
+                  )
+                )
+              )
+            )
+          )
+        ),
         actionButton("volver_perfiles", "Volver", class = "back-btn"),
         div(
           class = "subportada",
           h2(class = "subportada-title", "¿Quiénes somos?"),
           div(
             class = "subportada-content",
-            p("Somos el equipo de análisis de datos de Eroski..."),
+            p("Somos el Equipo Verde, formado por seis estudiantes de primer año de BDATA. Aunque vivimos en ciudades y pueblos bastante alejados entre nosotros, hemos conseguido crear un buen ambiente de trabajo en equipo. Actualmente, estamos trabajando en un proyecto asignado sobre la empresa Eroski, que nos permitirá aplicar lo aprendido en clase.Hemos creado una ficha para cada uno con nombres y apellidos, una frase que nos identifique y una foto para poder visualizarnos. Aparte de eso, si hacéis clic en el icono de arriba a la derecha, os llevará a nuestra cuenta de Instagram creada para este trabajo."),
             
             # Contenedor de fichas mejorado
             div(
@@ -416,51 +459,51 @@ ui <- fluidPage(
               div(style = "display: flex; justify-content: center; gap: 30px; width: 100%;",
                   # Ficha 1 (Gaizka)
                   div(class = "team-card",
-                      style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
-                      div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
+                      style = "width: 250px; height: 500px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column;",
+                      div(style = "background: #E2001A; height: 280px; display: flex; justify-content: center; align-items: center; overflow: hidden; position: relative;",
                           if (!is.null(img_gaizka)) {
-                            img(src = img_gaizka, style = "height: 100%; width: auto; object-fit: cover;")
+                            img(src = img_gaizka, style = "width: 100%; height: 100%; object-fit: cover;")
                           } else {
                             div(style = "color: white;", "Imagen no disponible")
                           }
                       ),
-                      div(style = "padding: 20px; text-align: center;",
-                          h4("Gaizka San Miguel", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
-                          p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 15px; margin: 0;", 
+                      div(style = "padding: 20px; text-align: center; flex-grow: 1; display: flex; flex-direction: column; justify-content: center;",
+                          h4("Gaizka San Miguel", style = "color: #E2001A; margin: 0 0 5px 0; font-size: 20px; font-weight: bold;"),
+                          p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 10px; margin: 0;", 
                             "«Siempre se amable»")
                       )
                   ),
                   
                   # Ficha 2
                   div(class = "team-card",
-                      style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
-                      div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
+                      style = "width: 250px; height: 500px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column;",
+                      div(style = "background: #E2001A; height: 280px; display: flex; justify-content: center; align-items: center; overflow: hidden; position: relative;",
                           if (!is.null(img_ander)) {
-                            img(src = img_ander, style = "height: 100%; width: auto; object-fit: cover;")
+                            img(src = img_ander, style = "width: 100%; height: 100%; object-fit: cover;")
                           } else {
                             div(style = "color: white;", "Imagen no disponible")
                           }
                       ),
-                      div(style = "padding: 20px; text-align: center;",
-                          h4("Ander Duñabeitia", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
-                          p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 15px; margin: 0;", 
+                      div(style = "padding: 20px; text-align: center; flex-grow: 1; display: flex; flex-direction: column; justify-content: center;",
+                          h4("Ander Duñabeitia", style = "color: #E2001A; margin: 0 0 5px 0; font-size: 20px; font-weight: bold;"),
+                          p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 10px; margin: 0;", 
                             "«Ten disciplina»")
                       )
                   ),
                   
                   # Ficha 3
                   div(class = "team-card",
-                      style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
-                      div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
+                      style = "width: 250px; height: 500px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column;",
+                      div(style = "background: #E2001A; height: 280px; display: flex; justify-content: center; align-items: center; overflow: hidden; position: relative;",
                           if (!is.null(img_diego)) {
-                            img(src = img_diego, style = "height: 100%; width: auto; object-fit: cover;")
+                            img(src = img_diego, style = "width: 100%; height: 100%; object-fit: cover;")
                           } else {
                             div(style = "color: white;", "Imagen no disponible")
                           }
                       ),
-                      div(style = "padding: 20px; text-align: center;",
-                          h4("Diego Palacios", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
-                          p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 15px; margin: 0;", 
+                      div(style = "padding: 20px; text-align: center; flex-grow: 1; display: flex; flex-direction: column; justify-content: center;",
+                          h4("Diego Palacios", style = "color: #E2001A; margin: 0 0 5px 0; font-size: 20px; font-weight: bold;"),
+                          p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 10px; margin: 0;", 
                             "«Escalando se llega alto»")
                       )
                   )
@@ -470,61 +513,61 @@ ui <- fluidPage(
               div(style = "display: flex; justify-content: center; gap: 30px; width: 100%; margin-top: 30px;",
                   # Ficha 4
                   div(class = "team-card",
-                      style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
-                      div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
+                      style = "width: 250px; height: 500px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column;",
+                      div(style = "background: #E2001A; height: 280px; display: flex; justify-content: center; align-items: center; overflow: hidden; position: relative;",
                           if (!is.null(img_maren)) {
-                            img(src = img_maren, style = "height: 100%; width: auto; object-fit: cover;")
+                            img(src = img_maren, style = "width: 100%; height: 100%; object-fit: cover;")
                           } else {
                             div(style = "color: white;", "Imagen no disponible")
                           }
                       ),
-                      div(style = "padding: 20px; text-align: center;",
-                          h4("Maren Basterrechea", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
-                          p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 15px; margin: 0;", 
+                      div(style = "padding: 20px; text-align: center; flex-grow: 1; display: flex; flex-direction: column; justify-content: center;",
+                          h4("Maren Basterrechea", style = "color: #E2001A; margin: 0 0 5px 0; font-size: 20px; font-weight: bold;"),
+                          p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 10px; margin: 0;", 
                             "«Lo difícil solo tarda un poco más»")
                       )
                   ),
                   
                   # Ficha 5
                   div(class = "team-card",
-                      style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
-                      div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
-                          if (!is.null(img_gaizka)) {
-                            img(src = img_gaizka, style = "height: 100%; width: auto; object-fit: cover;")
+                      style = "width: 250px; height: 500px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column;",
+                      div(style = "background: #E2001A; height: 280px; display: flex; justify-content: center; align-items: center; overflow: hidden; position: relative;",
+                          if (!is.null(img_maria)) {
+                            img(src = img_maria, style = "width: 100%; height: 100%; object-fit: cover;")
                           } else {
                             div(style = "color: white;", "Imagen no disponible")
                           }
                       ),
-                      div(style = "padding: 20px; text-align: center;",
-                          h4("Gaizka San Miguel", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
-                          p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 15px; margin: 0;", 
-                            "«Siempre se amable»")
+                      div(style = "padding: 20px; text-align: center; flex-grow: 1; display: flex; flex-direction: column; justify-content: center;",
+                          h4("Maria Michaela Neagu", style = "color: #E2001A; margin: 0 0 5px 0; font-size: 20px; font-weight: bold;"),
+                          p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 10px; margin: 0;", 
+                            "«piensa menos, haz más»")
                       )
                   ),
                   
                   # Ficha 6
                   div(class = "team-card",
-                      style = "width: 280px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden;",
-                      div(style = "background: #E2001A; height: 180px; display: flex; justify-content: center; align-items: center; overflow: hidden;",
-                          if (!is.null(img_gaizka)) {
-                            img(src = img_gaizka, style = "height: 100%; width: auto; object-fit: cover;")
+                      style = "width: 250px; height: 500px; background: white; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column;",
+                      div(style = "background: #E2001A; height: 280px; display: flex; justify-content: center; align-items: center; overflow: hidden; position: relative;",
+                          if (!is.null(img_eneko)) {
+                            img(src = img_eneko, style = "width: 100%; height: 100%; object-fit: cover;")
                           } else {
                             div(style = "color: white;", "Imagen no disponible")
                           }
                       ),
-                      div(style = "padding: 20px; text-align: center;",
-                          h4("Gaizka San Miguel", style = "color: #E2001A; margin: 10px 0; font-size: 20px; font-weight: bold;"),
-                          p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 15px; margin: 0;", 
-                            "«Siempre se amable»")
+                      div(style = "padding: 20px; text-align: center; flex-grow: 1; display: flex; flex-direction: column; justify-content: center;",
+                          h4("Eneko Anguiano", style = "color: #E2001A; margin: 0 0 5px 0; font-size: 20px; font-weight: bold;"),
+                          p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 10px; margin: 0;", 
+                            "«Fluye, no forces»")
                       )
                   )
-              )
               )
             )
           )
         )
       )
-    ),
+    )
+  ),
   
   # Subportada Tendencias (sin cambios)
   hidden(
@@ -573,42 +616,68 @@ ui <- fluidPage(
             div(
               class = "sidebar-panel",
               h4("Filtros de Cliente", style = "color: #E2001A; margin-top: 0;"),
-              pickerInput(
-                "frecuencia_cat", 
-                "Rango de frecuencia de compra:", 
-                choices = levels(data$frecuencia_rango), 
-                selected = levels(data$frecuencia_rango),
-                multiple = TRUE,
-                options = list(`actions-box` = TRUE)
+              
+              # Filtros comunes (solo visibles en Perfil de Cliente y Detalle de Cliente)
+              conditionalPanel(
+                condition = "input.main_tabs == 'Perfil de Clientes'",
+                pickerInput(
+                  "frecuencia_cat", 
+                  "Rango de frecuencia de compra:", 
+                  choices = levels(data$frecuencia_rango), 
+                  selected = levels(data$frecuencia_rango),
+                  multiple = TRUE,
+                  options = list(`actions-box` = TRUE)
+                ),
+                pickerInput(
+                  "promedio_cat", 
+                  "Promedio de artículos por compra:", 
+                  choices = levels(data$promedio_rango), 
+                  selected = levels(data$promedio_rango),
+                  multiple = TRUE,
+                  options = list(`actions-box` = TRUE)
+                ),
+                pickerInput(
+                  "articulos_cat", 
+                  "Rango de artículos diferentes:", 
+                  choices = levels(data$articulos_rango), 
+                  selected = levels(data$articulos_rango),
+                  multiple = TRUE,
+                  options = list(`actions-box` = TRUE)
+                )
               ),
-              pickerInput(
-                "promedio_cat", 
-                "Promedio de artículos por compra:", 
-                choices = levels(data$promedio_rango), 
-                selected = levels(data$promedio_rango),
-                multiple = TRUE,
-                options = list(`actions-box` = TRUE)
-              ),
-              pickerInput(
-                "articulos_cat", 
-                "Rango de artículos diferentes:", 
-                choices = levels(data$articulos_rango), 
-                selected = levels(data$articulos_rango),
-                multiple = TRUE,
-                options = list(`actions-box` = TRUE)
-              ),
+              
+              conditionalPanel(
+                condition = "input.main_tabs == 'Perfil de Clientes' || input.main_tabs == 'Detalle de Cliente'",
               pickerInput(
                 "cliente", 
                 "Seleccionar cliente específico:", 
                 choices = c("Ninguno", paste0("Cliente ", data$cliente_num, " (ID: ", data$id_cliente_enc, ")")), 
                 selected = "Ninguno",
                 options = list(`live-search` = TRUE)
+              )
+            ),
+              
+              # Filtro de cluster (solo visible en Agrupamiento)
+              conditionalPanel(
+                condition = "input.main_tabs == 'Agrupamiento'",
+                pickerInput(
+                  "cluster_seleccionado", 
+                  "Seleccionar cluster(s):", 
+                  choices = 1:5, 
+                  selected = 1:5,
+                  multiple = TRUE,
+                  options = list(`actions-box` = TRUE)
+                )
               ),
-              pickerInput(
-                "top_n", 
-                "Número de productos a mostrar:", 
-                choices = c(5, 10, 20, 30, 40, 50), 
-                selected = 10
+              
+              conditionalPanel(
+                condition = "input.main_tabs == 'Perfil de Clientes'",
+                pickerInput(
+                  "top_n", 
+                  "Número de productos a mostrar:", 
+                  choices = c(5, 10, 20, 30, 40, 50), 
+                  selected = 10
+                )
               ),
               actionButton("volver_portada", "Volver a Portada", class = "back-btn")
             )
@@ -782,87 +851,100 @@ ui <- fluidPage(
 # SERVIDOR
 # ======================
 server <- function(input, output, session) {
-  # Navegación entre portadas
+  # Inicialización - solo mostrar portada
+  shinyjs::hide("panel_principal")
+  shinyjs::hide("subportada_segmentacion")
+  shinyjs::hide("subportada_perfiles")
+  shinyjs::hide("subportada_tendencias")
+  shinyjs::show("portada_principal")
+  
+  top_5_global <- reactive({
+    req(data)
+    data %>%
+      tidyr::unnest(articulo_mas_comprado) %>%
+      count(articulo_mas_comprado) %>%
+      arrange(desc(n)) %>%
+      head(5) %>%
+      pull(articulo_mas_comprado)
+  })
+  
+  
+  # Navegación principal
   observeEvent(input$ir_dashboard, {
-    hide("portada_principal")
-    show("panel_principal")
+    shinyjs::hide("portada_principal")
+    shinyjs::show("panel_principal")
   })
   
   observeEvent(input$volver_portada, {
-    hide("panel_principal")
-    show("portada_principal")
+    shinyjs::hide("panel_principal")
+    shinyjs::hide("subportada_segmentacion")
+    shinyjs::hide("subportada_perfiles")
+    shinyjs::hide("subportada_tendencias")
+    shinyjs::show("portada_principal")
   })
   
-  # Navegación a subportadas desde la portada
+  # Navegación a subportadas
   observeEvent(input$card_segmentacion, {
-    hide("portada_principal")
-    show("subportada_segmentacion")
+    shinyjs::hide("portada_principal")
+    shinyjs::hide("panel_principal")
+    shinyjs::hide("subportada_perfiles")
+    shinyjs::hide("subportada_tendencias")
+    shinyjs::show("subportada_segmentacion")
   })
   
   observeEvent(input$card_perfiles, {
-    hide("portada_principal")
-    show("subportada_perfiles")
+    shinyjs::hide("portada_principal")
+    shinyjs::hide("panel_principal")
+    shinyjs::hide("subportada_segmentacion")
+    shinyjs::hide("subportada_tendencias")
+    shinyjs::show("subportada_perfiles")
   })
   
   observeEvent(input$card_tendencias, {
-    hide("portada_principal")
-    show("subportada_tendencias")
+    shinyjs::hide("portada_principal")
+    shinyjs::hide("panel_principal")
+    shinyjs::hide("subportada_segmentacion")
+    shinyjs::hide("subportada_perfiles")
+    shinyjs::show("subportada_tendencias")
   })
   
   # Botones de volver desde subportadas
   observeEvent(input$volver_segmentacion, {
-    hide("subportada_segmentacion")
-    show("portada_principal")
+    shinyjs::hide("subportada_segmentacion")
+    shinyjs::show("portada_principal")
   })
   
   observeEvent(input$volver_perfiles, {
-    hide("subportada_perfiles")
-    show("portada_principal")
+    shinyjs::hide("subportada_perfiles")
+    shinyjs::show("portada_principal")
   })
   
   observeEvent(input$volver_tendencias, {
-    hide("subportada_tendencias")
-    show("portada_principal")
+    shinyjs::hide("subportada_tendencias")
+    shinyjs::show("portada_principal")
   })
   
   # Navegación a gráficos desde subportadas
-  observeEvent(input$ir_graficos_segmentacion, {
-    hide("subportada_segmentacion")
-    show("panel_principal")
-    updateTabsetPanel(session, "main_tabs", selected = "Agrupamiento")
-  })
-  
-  observeEvent(input$ir_graficos_perfiles, {
-    hide("subportada_perfiles")
-    show("panel_principal")
-    updateTabsetPanel(session, "main_tabs", selected = "Perfil de Clientes")
-  })
-  
   observeEvent(input$ir_graficos_tendencias, {
-    hide("subportada_tendencias")
-    show("panel_principal")
+    shinyjs::hide("subportada_tendencias")
+    shinyjs::show("panel_principal")
     updateTabsetPanel(session, "main_tabs", selected = "Perfil de Clientes")
-    updateTabsetPanel(session, "main_tabs", selected = "Productos Más Comprados")
   })
   
-  # Hacer las tarjetas clickeables
-  runjs('
-    $("#card_segmentacion").css("cursor", "pointer");
-    $("#card_perfiles").css("cursor", "pointer");
-    $("#card_tendencias").css("cursor", "pointer");
-    
-    $("#card_segmentacion").click(function() {
-      Shiny.setInputValue("card_segmentacion", Math.random());
-    });
-    
-    $("#card_perfiles").click(function() {
-      Shiny.setInputValue("card_perfiles", Math.random());
-    });
-    
-    $("#card_tendencias").click(function() {
-      Shiny.setInputValue("card_tendencias", Math.random());
-    });
-  ')
+  # Hacer tarjetas clickeables
+  observe({
+    shinyjs::runjs('
+      $("#card_segmentacion").click(function() {
+        Shiny.onInputChange("card_segmentacion", Math.random());
+      });
+      $("#card_perfiles").click(function() {
+        Shiny.onInputChange("card_perfiles", Math.random());
+      });
+      $("#card_tendencias").click(function() {
+        Shiny.onInputChange("card_tendencias", Math.random());
+      });
+    ')
+  })
   
   # Reactivos principales
   datos_reactivos <- reactiveValues(
@@ -890,10 +972,11 @@ server <- function(input, output, session) {
       columnas_usar <- c("frecuencia_compra", "promedio_articulos_por_compra", "articulos_diferentes")
       df_clust <- data %>% select(all_of(columnas_usar))
       df_scaled <- scale(df_clust)
-      kmeans_result <- kmeans(df_scaled, centers = 5, nstart = 25)
+      kmeans_result <- kmeans(df_scaled, centers = 5, nstart = 25, iter.max = 50)
       data_clust <- df_clust
       data_clust$cluster <- as.factor(kmeans_result$cluster)
       data_clust$id_cliente_enc <- data$id_cliente_enc
+      data_clust$articulo_mas_comprado <- data$articulo_mas_comprado # Añade esta línea
       datos_reactivos$clusterizados <- data_clust
     }
     
@@ -1070,60 +1153,82 @@ server <- function(input, output, session) {
     
     if (!is.na(cliente_valor)) {
       p <- p + 
-        geom_point(aes(x = "", y = cliente_valor),
-                   color = paleta_colores[5], size = 4, shape = 18) +
+        annotate("point", x = "", y = cliente_valor, 
+                 color = paleta_colores[5], size = 4, shape = 18) +
         annotate("text", x = "", y = cliente_valor, 
                  label = round(cliente_valor, 1), 
                  vjust = -1.5, color = paleta_colores[5], size = 5)
     }
     p
-  })
+})
+
   
   output$graficoProductos <- renderPlot({
-    if (is.null(datos_reactivos$cliente) && is.null(datos_reactivos$filtrados)) {
-      return(
-        ggplot() + 
-          annotate("text", x = 0.5, y = 0.5, label = "NINGUNO", size = 10, color = "gray") + 
-          theme_void() +
-          labs(title = "Indicador de Clientes")
-      )
+    # Verificación básica de datos
+    if (is.null(datos_reactivos)) {
+      return(ggplot() + 
+               annotate("text", x = 0.5, y = 0.5, 
+                        label = "Datos no disponibles", size = 6) + 
+               theme_void())
     }
-    df <- if (!is.null(datos_reactivos$cliente)) datos_reactivos$cliente else datos_reactivos$filtrados
-    if (is.null(df$articulo_mas_comprado) || length(df$articulo_mas_comprado) == 0) {
-      return(
-        ggplot() + 
-          annotate("text", x = 0.5, y = 0.5, label = "SIN PRODUCTOS", size = 10, color = "gray") + 
-          theme_void()
-      )
+    
+    # Obtener datos según selección
+    df <- if (!is.null(datos_reactivos$cliente)) {
+      datos_reactivos$cliente
+    } else {
+      datos_reactivos$filtrados
     }
-    productos <- unlist(df$articulo_mas_comprado)
-    productos_tabla <- table(productos)
-    if (length(productos_tabla) == 0) {
-      return(
-        ggplot() + 
-          annotate("text", x = 0.5, y = 0.5, label = "SIN DATOS", size = 10, color = "gray") + 
-          theme_void()
-      )
+    
+    # Verificar estructura de datos
+    if (is.null(df) || !"articulo_mas_comprado" %in% names(df)) {
+      return(ggplot() + 
+               annotate("text", x = 0.5, y = 0.5, 
+                        label = "Estructura de datos incorrecta", size = 6) + 
+               theme_void())
     }
-    top_n <- min(as.numeric(input$top_n), length(productos_tabla))  # Evita pedir más de lo disponible
-    productos_df <- data.frame(
-      Producto = names(productos_tabla),
-      Frecuencia = as.numeric(productos_tabla),
-      stringsAsFactors = FALSE
-    )
-    productos_df <- productos_df[order(-productos_df$Frecuencia), ]
-    productos_df <- head(productos_df, top_n)
-    ggplot(productos_df, aes(x = reorder(Producto, Frecuencia), y = Frecuencia)) +
-      geom_col(fill = paleta_colores[1]) +
-      coord_flip() +
-      labs(
-        title = ifelse(!is.null(datos_reactivos$cliente),
-                       paste("🏆 Top", top_n, "Productos del Cliente"),
-                       paste("🌍 Top", top_n, "Productos Globales")),
-        x = "Producto", 
-        y = "Frecuencia"
-      ) +
-      theme_minimal(base_size = 14)
+    
+    # Procesar productos
+    tryCatch({
+      productos <- unlist(df$articulo_mas_comprado)
+      top_n <- min(as.numeric(input$top_n), length(unique(productos)))
+      
+      productos_df <- data.frame(
+        Producto = names(table(productos)),
+        Frecuencia = as.numeric(table(productos)),
+        stringsAsFactors = FALSE
+      ) %>% 
+        arrange(desc(Frecuencia)) %>% 
+        head(top_n)
+      
+      # Gráfico con altura dinámica
+      p <- ggplot(productos_df, aes(x = reorder(Producto, Frecuencia), y = Frecuencia)) +
+        geom_col(fill = paleta_colores[1], width = 0.7) +
+        coord_flip() +
+        labs(
+          title = ifelse(!is.null(datos_reactivos$cliente),
+                         paste("Top", top_n, "Productos del Cliente"),
+                         paste("Top", top_n, "Productos Globales")),
+          x = "", 
+          y = "Frecuencia"
+        ) +
+        theme_minimal() +
+        theme(
+          axis.text.y = element_text(size = 12, margin = margin(r = 5)),
+          plot.margin = unit(c(1, 1, 1, 2), "cm")
+        )
+      
+      return(p)
+      
+    }, error = function(e) {
+      return(ggplot() + 
+               annotate("text", x = 0.5, y = 0.5, 
+                        label = paste("Error:", e$message), size = 6) + 
+               theme_void())
+    })
+  }, height = function() {
+    if (is.null(input$top_n)) return(400)
+    top_n <- as.numeric(input$top_n)
+    max(400, 30 * top_n)  # Mínimo 400px, 30px por producto
   })
   
   output$graficoRadar <- renderPlot({
@@ -1140,6 +1245,8 @@ server <- function(input, output, session) {
     )
     colnames(radar_data) <- c("Frecuencia", "Promedio", "Artículos")
     
+    # Crear el gráfico radar
+    op <- par(mar = c(1, 1, 3, 1))
     radarchart(radar_data,
                axistype = 1,
                pcol = paleta_colores[1],
@@ -1149,12 +1256,30 @@ server <- function(input, output, session) {
                caxislabels = round(seq(0, max(max_values), length.out = 5)),
                cglwd = 0.8,
                vlcex = 1.2,
-               title = paste("🌐 Perfil Radar - Cliente", df$id_cliente_enc)
+               title = paste("Perfil Radar - Cliente", df$id_cliente_enc)
     )
+    
+    # Añadir leyenda explicativa
+    legend("bottomright", 
+           legend = c(
+             "Frecuencia: Número total de compras realizadas",
+             "Promedio: Artículos por compra (unidades)",
+             "Artículos: Productos diferentes comprados"
+           ),
+           bty = "n", cex = 0.8)
+    par(op)
   })
   
+  # Gráfico 3D
   output$grafico3D <- renderPlotly({
+    req(datos_reactivos$clusterizados)
     df <- datos_reactivos$clusterizados
+    
+    # Filtrar por clusters seleccionados
+    if (!is.null(input$cluster_seleccionado)) {
+      df <- df %>% filter(cluster %in% input$cluster_seleccionado)
+    }
+    
     plot_ly(df, 
             x = ~frecuencia_compra, 
             y = ~promedio_articulos_por_compra, 
@@ -1170,8 +1295,14 @@ server <- function(input, output, session) {
                           zaxis = list(title = 'Artículos diferentes')))
   })
   
+  # Gráfico Radar por Cluster
   output$graficoRadarCluster <- renderPlot({
+    req(datos_reactivos$clusterizados)
     df <- datos_reactivos$clusterizados
+    
+    if (!is.null(input$cluster_seleccionado)) {
+      df <- df %>% filter(cluster %in% input$cluster_seleccionado)
+    }
     
     resumen <- df %>%
       group_by(cluster) %>%
@@ -1181,6 +1312,8 @@ server <- function(input, output, session) {
         Artículos = mean(articulos_diferentes, na.rm = TRUE)
       )
     
+    if (nrow(resumen) == 0) return(NULL)
+    
     data_radar <- rbind(
       rep(max(resumen[, -1]) * 1.1, 3),
       rep(0, 3),
@@ -1188,57 +1321,119 @@ server <- function(input, output, session) {
     )
     colnames(data_radar) <- c("Frecuencia", "Promedio", "Artículos")
     
+    # Configurar márgenes
+    op <- par(mar = c(1, 1, 3, 1))
+    
+    # Crear gráfico radar sin título
     radarchart(data_radar,
                axistype = 1,
                pcol = paleta_colores[1:nrow(resumen)],
                pfcol = scales::alpha(paleta_colores[1:nrow(resumen)], 0.3),
                plwd = 3,
                cglcol = "grey",
-               caxislabels = round(seq(0, max(data_radar), length.out = 5)),
-               title = "🌐 Perfil de Clusters"
-    )
-    
-    legend("topright", legend = paste("Cluster", resumen$cluster), 
-           col = paleta_colores[1:nrow(resumen)], pch = 19)
-  })
-  
-  output$textoRadarCluster <- renderUI({
-    HTML("
-    <div class='well' style='background-color: #F5F5F5; padding: 15px; border-radius: 8px;'>
-      <h5 style='color: #E2001A;'>📌 Interpretación:</h5>
-      <ul>
-        <li><b>Frecuencia:</b> Número de veces que el cliente compra en un periodo.</li>
-        <li><b>Promedio:</b> Cantidad media de artículos comprados por compra</li>
-        <li><b>Artículos:</b> Diversidad de productos distintos comprados.</li>
-      </ul>
-    </div>
-    ")
+               caxislabels = round(seq(0, max(data_radar), length.out = 5)
+               ))
+               
+               # Añadir título manualmente
+               mtext("Perfil de Clusters", side = 3, line = 1, cex = 1.2, font = 2)
+               
+               # Leyendas mejoradas
+               legend("topright", 
+                      legend = paste("Cluster", resumen$cluster), 
+                      col = paleta_colores[1:nrow(resumen)], 
+                      pch = 19,
+                      bty = "n",
+                      title = "Clusters",
+                      title.col = "#E2001A")
+               
+               legend("bottomright", 
+                      legend = c(
+                        "Frecuencia: Compras promedio/mes",
+                        "Promedio: Artículos/compra",
+                        "Artículos: Productos diferentes"
+                      ),
+                      bty = "n", 
+                      cex = 0.9,
+                      text.col = "#333333")
+               
+               par(op)
   })
   
   output$detalleClusters <- renderUI({
-    resumen <- datos_reactivos$clusterizados %>%  
-      group_by(cluster) %>%
-      summarise(
-        n_clientes = n(),
-        frecuencia_promedio = round(mean(frecuencia_compra, na.rm = TRUE), 1),
-        articulos_promedio = round(mean(promedio_articulos_por_compra, na.rm = TRUE), 1),
-        diversidad_promedio = round(mean(articulos_diferentes, na.rm = TRUE), 1)
-      )
+    req(datos_reactivos$clusterizados, top_5_global())
+    df <- datos_reactivos$clusterizados
     
+    if (!is.null(input$cluster_seleccionado)) {
+      df <- df %>% filter(cluster %in% input$cluster_seleccionado)
+    }
+    
+    # Función auxiliar mejorada
+    get_top_products <- function(productos, top_global) {
+      productos <- unlist(productos)
+      productos <- productos[!productos %in% top_global]
+      
+      if (length(productos) == 0) return(data.frame(Producto = "No disponible", Frecuencia = 0))
+      
+      freq <- as.data.frame(table(productos)) %>% 
+        arrange(desc(Freq))
+      
+      head(freq, 3)
+    }
+    
+    # Asegurar el orden de los clusters
+    clusters_ordenados <- sort(unique(df$cluster))
+    
+    # Procesamiento por cluster en orden
+    results <- lapply(clusters_ordenados, function(cl) {
+      cluster_data <- df %>% filter(cluster == cl)
+      productos <- get_top_products(cluster_data$articulo_mas_comprado, top_5_global())
+      
+      list(
+        cluster = cl,
+        n_clientes = nrow(cluster_data),
+        frecuencia_promedio = round(mean(cluster_data$frecuencia_compra, na.rm = TRUE), 1),
+        articulos_promedio = round(mean(cluster_data$promedio_articulos_por_compra, na.rm = TRUE), 1),
+        diversidad_promedio = round(mean(cluster_data$articulos_diferentes, na.rm = TRUE), 1),
+        productos = productos
+      )
+    })
+    
+    # Construcción de la UI
     tagList(
-      lapply(1:nrow(resumen), function(i) {
+      div(
+        style = "margin-bottom: 20px; background: #FFF8E1; padding: 10px; border-radius: 5px;",
+        icon("info-circle", style = "color: #FFA000;"), 
+        " Productos excluidos: ",
+        tags$strong(paste(top_5_global(), collapse = ", "))
+      ),
+      
+      # Mostrar los clusters en orden
+      lapply(results, function(res) {
         div(
           class = "well",
-          style = glue("background-color: #E2001A; color: white; margin-bottom: 15px; border-left: 5px solid #A5000B;"),
-          h4(paste("Cluster", resumen$cluster[i])),
-          p(icon("users"), paste("Clientes:", resumen$n_clientes[i])),
-          p(icon("shopping-cart"), paste("Frecuencia promedio:", resumen$frecuencia_promedio[i], "compras/mes")),
-          p(icon("box"), paste("Artículos por compra:", resumen$articulos_promedio[i], "unidades")),
-          p(icon("boxes"), paste("Productos diferentes:", resumen$diversidad_promedio[i]))
+          style = "background-color: #E2001A; color: white; margin-bottom: 20px; border-left: 5px solid #A5000B;",
+          h4(paste("Cluster", res$cluster), style = "margin-top: 0;"),
+          p(icon("users"), paste("Clientes:", res$n_clientes)),
+          p(icon("shopping-cart"), paste("Frecuencia promedio:", res$frecuencia_promedio, "compras/mes")),
+          p(icon("box"), paste("Artículos por compra:", res$articulos_promedio, "unidades")),
+          p(icon("boxes"), paste("Productos diferentes:", res$diversidad_promedio)),
+          hr(style = "border-color: rgba(255,255,255,0.2); margin: 10px 0;"),
+          h5(icon("star"), "Productos más relevantes:"),
+          if (nrow(res$productos) > 0) {
+            div(
+              style = "background: rgba(255,255,255,0.1); padding: 8px; border-radius: 4px;",
+              p(style = "margin-bottom: 5px;", 
+                paste(res$productos$productos, "(", res$productos$Freq, ")", collapse = ", ")),
+              p(style = "font-size: 0.9em;", 
+                icon("chart-bar"), 
+                paste("Representa el", round(sum(res$productos$Freq)/res$n_clientes*100, 1), "% del cluster"))
+            )
+          }
         )
       })
     )
   })
+  
   
   output$tablaClientes <- renderDT({
     datatable(
@@ -1252,8 +1447,170 @@ server <- function(input, output, session) {
     df <- datos_reactivos$cliente
     if (is.null(df)) return(h4("Selecciona un cliente para ver su detalle", style = "color: #666;"))
     
+    # Procesamiento de productos más comprados
+    productos <- if (!is.null(df$articulo_mas_comprado)) unlist(df$articulo_mas_comprado) else character(0)
+    
+    top_productos <- if (length(productos) > 0) {
+      freq <- as.data.frame(table(productos)) %>% 
+        arrange(desc(Freq)) %>% 
+        head(3)
+      setNames(freq$Freq, freq$productos)
+    } else {
+      NULL
+    }
+    
+    # Widget de perfil visual
+    perfil_widget <- div(
+      style = "background: #FFFFFF; border-radius: 10px; padding: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);",
+      div(
+        style = "display: flex; justify-content: space-between; align-items: center;",
+        div(
+          style = "flex: 1;",
+          h4(icon("user-tag"), " Perfil de Compra", style = "color: #E2001A; margin-top: 0;"),
+          div(
+            style = "display: flex; flex-wrap: wrap; gap: 10px;",
+            div(
+              style = "flex: 1; min-width: 120px;",
+              div(style = "font-size: 0.9em; color: #666;", "Frecuencia"),
+              div(style = "font-size: 1.3em; font-weight: bold; color: #E2001A;", 
+                  df$frecuencia_compra, icon("calendar-week", style = "margin-left: 5px;"))
+            ),
+            div(
+              style = "flex: 1; min-width: 120px;",
+              div(style = "font-size: 0.9em; color: #666;", "Artículos/compra"),
+              div(style = "font-size: 1.3em; font-weight: bold; color: #E2001A;", 
+                  round(df$promedio_articulos_por_compra, 1), icon("shopping-basket", style = "margin-left: 5px;"))
+            ),
+            div(
+              style = "flex: 1; min-width: 120px;",
+              div(style = "font-size: 0.9em; color: #666;", "Productos únicos"),
+              div(style = "font-size: 1.3em; font-weight: bold; color: #E2001A;", 
+                  df$articulos_diferentes, icon("barcode", style = "margin-left: 5px;"))
+            )
+          )
+        ),
+        div(
+          style = "width: 80px; height: 80px; background: #E2001A; border-radius: 50%; 
+                  display: flex; align-items: center; justify-content: center; color: white;",
+          h3(df$cluster, style = "margin: 0;")
+        )
+      )
+    )
+    
+    # Widget de productos destacados
+    productos_widget <- if (!is.null(top_productos)) {
+      div(
+        style = "background: #FFFFFF; border-radius: 10px; padding: 15px; margin-top: 15px; 
+                box-shadow: 0 2px 5px rgba(0,0,0,0.1);",
+        h4(icon("star"), " Productos Destacados", style = "color: #E2001A; margin-top: 0;"),
+        div(
+          style = "display: flex; flex-direction: column; gap: 10px;",
+          lapply(seq_along(top_productos), function(i) {
+            div(
+              style = "display: flex; align-items: center; padding: 8px; 
+                      background: #F9F9F9; border-radius: 5px;",
+              div(
+                style = sprintf("width: 30px; height: 30px; background: %s; color: white; 
+                               border-radius: 50%%; display: flex; align-items: center; 
+                               justify-content: center; margin-right: 10px;",
+                                ifelse(i == 1, "#E2001A", "#A5000B")),
+                i
+              ),
+              div(
+                style = "flex: 1;",
+                div(style = "font-weight: bold;", names(top_productos)[i]),
+                div(style = "font-size: 0.8em; color: #666;", 
+                    paste(top_productos[i], "compras"))
+              )
+            )
+          })
+        )
+      )
+    } else {
+      div(
+        style = "background: #FFFFFF; border-radius: 10px; padding: 15px; margin-top: 15px; 
+                box-shadow: 0 2px 5px rgba(0,0,0,0.1); text-align: center; color: #666;",
+        icon("exclamation-circle"),
+        " No hay datos de productos comprados"
+      )
+    }
+    
+    # Widget de segmento
+    segmento_widget <- div(
+      style = "background: #E2001A; color: white; border-radius: 10px; padding: 15px; 
+              margin-top: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);",
+      h4(icon("users"), " Segmento", style = "margin-top: 0; color: white;"),
+      p(style = "margin-bottom: 5px;", 
+        "Este cliente pertenece al:"),
+      h3(paste("Cluster", df$cluster), style = "margin: 10px 0; text-align: center;"),
+      p(style = "font-size: 0.9em;", 
+        icon("lightbulb"), 
+        " Sugerencia: ", 
+        tags$em(switch(
+          as.character(df$cluster),
+          "1" = "Ofertas en productos básicos",
+          "2" = "Promociones en productos premium",
+          "3" = "Descuentos por volumen",
+          "4" = "Combos de productos complementarios",
+          "5" = "Novedades y lanzamientos",
+          "Recomendaciones personalizadas"
+        )))
+    )
+    
+    # Layout completo
     tagList(
-      h4(paste("👤 Cliente ID:", df$id_cliente_enc), style = "color: #E2001A;"),
+      h3(paste("Cliente #", df$id_cliente_enc), 
+         style = "color: #E2001A; border-bottom: 2px solid #E2001A; padding-bottom: 5px;"),
+      
+      fluidRow(
+        column(
+          width = 7,
+          perfil_widget,
+          productos_widget
+        ),
+        column(
+          width = 5,
+          segmento_widget,
+          div(
+            style = "background: #FFFFFF; border-radius: 10px; padding: 15px; margin-top: 15px; 
+                    box-shadow: 0 2px 5px rgba(0,0,0,0.1);",
+            h4(icon("chart-line"), " Comparativa", style = "color: #E2001A; margin-top: 0;"),
+            plotOutput("miniRadarCliente", height = "200px")
+          )
+        )
+      )
+    )
+  })
+  
+  # Mini radar para el detalle
+  output$detalleCliente <- renderUI({
+    df <- datos_reactivos$cliente
+    if (is.null(df)) return(h4("Selecciona un cliente para ver su detalle", style = "color: #666;"))
+    
+    # Obtener el producto más comprado (nueva adición)
+    producto_mas_comprado <- if (!is.null(df$articulo_mas_comprado) && length(df$articulo_mas_comprado) > 0) {
+      productos <- unlist(df$articulo_mas_comprado)
+      if (length(productos) > 0) {
+        names(sort(table(productos), decreasing = TRUE))[1]
+      } else {
+        "No disponible"
+      }
+    } else {
+      "No disponible"
+    }
+    
+    # Obtener características del cluster (copiado de "Detalle de Clusters")
+    cluster_info <- datos_reactivos$clusterizados %>% 
+      filter(cluster == df$cluster) %>%
+      summarise(
+        n_clientes = n(),
+        frecuencia_promedio = round(mean(frecuencia_compra, na.rm = TRUE), 1),
+        articulos_promedio = round(mean(promedio_articulos_por_compra, na.rm = TRUE), 1),
+        diversidad_promedio = round(mean(articulos_diferentes, na.rm = TRUE), 1)
+      )
+    
+    tagList(
+      h4(paste("Cliente ID:", df$id_cliente_enc), style = "color: #E2001A;"),
       hr(),
       fluidRow(
         column(6,
@@ -1262,16 +1619,31 @@ server <- function(input, output, session) {
                  h5("Métricas clave:"),
                  p(strong("Frecuencia de compra:"), df$frecuencia_compra, "compras/mes"),
                  p(strong("Promedio de artículos por compra:"), df$promedio_articulos_por_compra, "unidades"),
-                 p(strong("Artículos diferentes totales:"), df$articulos_diferentes, "productos")
+                 p(strong("Artículos diferentes totales:"), df$articulos_diferentes, "productos"),
+                 p(strong("Producto más comprado:"), producto_mas_comprado)  # Nueva línea añadida
                )
         ),
         column(6,
                div(
                  class = "well",
-                 style = glue("background-color: #E2001A; color: white; border-left: 5px solid #A5000B;"),
-                 h5("Segmento:"),
-                 p(strong("Cluster asignado:"), df$cluster)
+                 style = "background-color: #E2001A; color: white; border-left: 5px solid #A5000B;",
+                 h5(paste("Cluster", df$cluster)),
+                 p(strong("Clientes en este cluster:"), cluster_info$n_clientes),
+                 p(strong("Frecuencia promedio:"), cluster_info$frecuencia_promedio, "compras/mes"),
+                 p(strong("Artículos/compra promedio:"), cluster_info$articulos_promedio),
+                 p(strong("Diversidad promedio:"), cluster_info$diversidad_promedio, "productos")
                )
+        )
+      ),
+      # Texto descriptivo original (se mantiene igual)
+      div(
+        class = "well",
+        style = "margin-top: 15px;",
+        h5("Comportamiento del Cliente:"),
+        tags$ul(
+          tags$li(paste("Frecuencia:", tolower(levels(df$frecuencia_rango)[df$frecuencia_rango]))),
+          tags$li(paste("Cantidad media de productos por cesta:", tolower(levels(df$promedio_rango)[df$promedio_rango]))),
+          tags$li(paste("Productos diferentes por compra:", tolower(levels(df$articulos_rango)[df$articulos_rango])))
         )
       )
     )
