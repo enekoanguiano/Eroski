@@ -1,7 +1,6 @@
 library(dplyr)
 library(tidyr)
 library(naniar)
-library(stringr)
 library(ggplot2)
 library(lubridate)
 library(wordcloud2)
@@ -29,7 +28,6 @@ tickets$dia <- ymd(tickets$dia)
 
 # Datos de septiembre a noviembre de 2022
 
-
 # TICKET
 # - ID_ticket
 # - Fecha
@@ -47,7 +45,7 @@ tickets_unicos <- tickets_agrupados %>%
 tickets_dupes <- setdiff(tickets_agrupados, tickets_unicos)
 sum(tickets_dupes$num_ticket %in% tickets_unicos$num_ticket)
 
-tickets <- readRDS("Datos/Transformados/tickets.RDS")
+tickets <- readRDS("Datos/Transformados/tickets_temp.RDS")
 # TARDA EN EJECUTAR, DESCOMENTAR SI SE QUIERE PROBAR
 # cods_disponibles <- setdiff(c(10000:99999), tickets_unicos$num_ticket)
 # tickets_dupes_nuevos <- tickets_dupes
@@ -84,7 +82,7 @@ tickets <- readRDS("Datos/Transformados/tickets.RDS")
 #   }
 #   close(bp)
 # }
-# saveRDS(tickets, "Datos/Transformados/tickets.RDS")
+# saveRDS(tickets, "Datos/Transformados/tickets_temp.RDS")
 
 
 # Vincular los nombres de los productos con los ids:
@@ -101,6 +99,7 @@ wordcloud2(data = compras_articulos, size = 0.2, shape = "circle")
 
 
 ############################## CREACION COLUMNAS ###############################
+# A continuación se crean diferentes variables a utilizar en el clustering:
 compras_por_cliente <- readRDS("Datos/Transformados/compras_por_cliente.RDS")
 # TARDA EN EJECUTAR, DESCOMENTAR SI SE QUIERE PROBAR
 # compras_por_cliente <- tickets_nombres %>%
@@ -143,6 +142,8 @@ reducido <- compras_por_cliente %>%
   filter(between(articulos_diferentes_total, quantile(articulos_diferentes_total, 0.1), quantile(articulos_diferentes_total, 0.95)))
 
 
+# A partir de ahora y utilizando algunas de las variables recién creadas se crea
+# la matriz de usuarios/items que se va a utilizar en los recomendadores:
 objetivos_clientes <- c(objetivos$objetivo2$obj, objetivos$objetivo4$obj)
 
 tickets_matriz <- tickets %>% 

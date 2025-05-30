@@ -1,3 +1,7 @@
+#################################### AVISO #####################################
+# La app puede tardar en cargar, se ruega paciencia, ya que shiny no está 
+# optimizada, pero todo se ha verificado que funcione.
+################################################################################
 library(shiny)
 library(shinyjs)
 library(shinyWidgets)
@@ -10,6 +14,7 @@ library(fmsb)
 library(glue)
 library(tidyr)
 library(recommenderlab)
+library(here)
 # ======================
 # CONFIGURACIÓN INICIAL - Estilo Eroski
 # ======================
@@ -24,9 +29,10 @@ paleta_colores <- c(
 # ======================
 # CARGA Y PREPARACIÓN DE DATOS
 # ======================
-ruta_datos <- file.path("Datos", "Transformados", "compras_por_cliente.RDS")
+ruta_datos <- here("Datos", "Transformados", "compras_por_cliente.RDS")
 if (!file.exists(ruta_datos)) stop("❌ El archivo de datos no se encuentra en la ruta especificada.")
 data <- readRDS(ruta_datos)
+
 
 required_cols <- c("frecuencia_compra", "promedio_articulos_por_compra", "articulos_diferentes_total", "id_cliente_enc", "articulo_mas_comprado")
 missing_cols <- setdiff(required_cols, colnames(data))
@@ -46,18 +52,9 @@ data <- data %>%
     cliente_num = row_number()
   )
 
-# Crear carpeta www si no existe
-if (!dir.exists("www")) {
-  dir.create("www")
-}
-
-# Copiar la imagen a la carpeta www (si no está ya ahí)
-if (!file.exists(file.path("www", "foto.jpg"))) {
-  file.copy("ruta/origen/foto.jpg", "www/foto.jpg", overwrite = TRUE)
-}
 
 load_image_base64 <- function(image_name) {
-  image_path <- file.path("www", image_name)
+  image_path <- here("www", image_name)
   if (!file.exists(image_path)) {
     warning("Imagen no encontrada: ", image_path)
     return(NULL)
@@ -67,7 +64,7 @@ load_image_base64 <- function(image_name) {
 }
 
 # Cargar todas las imágenes
-img_gaizka <- load_image_base64("foto.jpg")
+img_gaizka <- load_image_base64("gaizka.jpg")
 img_ander <- load_image_base64("ander.jpg")
 img_diego <- load_image_base64("diego.jpg")
 img_maren <- load_image_base64("maren.jpg")
@@ -75,7 +72,7 @@ img_eneko <- load_image_base64("eneko.jpg")
 img_maria <- load_image_base64("maria.jpg")
 
 # Cargar datos para los gráficos de evaluación de algoritmos
-matriz_final_rec <- readRDS("Datos/Resultados/matriz_final.rds")
+matriz_final_rec <- readRDS(here("Datos", "Resultados", "matriz_final.rds"))
 rmeans <- rowMeans(matriz_final_rec)
 cmeans <- colMeans(matriz_final_rec)
 rcounts <- rowCounts(matriz_final_rec)
@@ -90,8 +87,8 @@ rcounts_red <- rowCounts(matriz_red)
 ccounts_red <- colCounts(matriz_red)
 
 # Cargar los resultados de evaluación de los algoritmos
-eval_topN <- readRDS("Datos/Resultados/eval_topN.rds")
-eval_ratings <- readRDS("Datos/Resultados/eval_ratings.rds")
+eval_topN <- readRDS(here("Datos", "Resultados", "eval_topN.rds"))
+eval_ratings <- readRDS(here("Datos", "Resultados", "eval_ratings.rds"))
 
 # Función auxiliar para convertir los resultados de la evaluación a un dataframe
 eval_a_df <- function(eval_list) {
@@ -482,7 +479,7 @@ ui <- fluidPage(
                       div(style = "padding: 20px; text-align: center; flex-grow: 1; display: flex; flex-direction: column; justify-content: center;",
                           h4("Diego Palacios", style = "color: #E2001A; margin: 0 0 5px 0; font-size: 20px; font-weight: bold;"),
                           p(style = "font-style: italic; color: #333; border-top: 1px solid #eee; padding-top: 10px; margin: 0;", 
-                            "«Escalando se llega alto»")
+                            "«Ezina ekinez egina»")
                       )
                   )
               ),
@@ -758,7 +755,7 @@ ui <- fluidPage(
                     tabPanel(
                       "Estadísticos de Datos",
                       fluidRow(
-                        column(6, h3("Estadísticos de Matriz Completa")),
+                        column(6, h3("Estadísticos de Matriz Base")),
                         column(6, h3("Estadísticos de Matriz Reducida"))
                       ),
                       fluidRow(
@@ -1485,4 +1482,3 @@ server <- function(input, output, session) {
 
 # Ejecutar la aplicación
 shinyApp(ui, server)
-
