@@ -12,8 +12,13 @@
 # funciones.R solo se pueden cargar, no utilizar, ya que no se cargan ni los 
 # datos ni las librerias necesarias para ello.
 
-# En el script se cargan las listas utilizadas y guardas en otros scripts. A su
-# vez se indican donde se han creado, a raiz de que y para que sirven.
+# No hay un script llamado listas.R, ya que en este caso lo único que haría
+# sería cargar las listas creadas en otros scripts. Por ello a continución se
+# indica donde están:
+# - En "Recomendaciones_binarizado.R" para cada justificación de objetivo
+# --> Se guardan en "Datos/Resultados/preds_o{n}_cluster.RDS"
+# - En "Evaluación_Recomendadores.R" para las evaluaciones
+# --> Se guardan en "Datos/Resultados": "eval_ratings.rds" y "eval_topN.rds"
 
 # La API es necesario ejecutarla abriendo el script "API.R" y dandole al 
 # botón "Run API" que se encuentra en la parte superior derecha de la interfaz
@@ -47,7 +52,7 @@
 # - La matriz_final en formato matrix: "matriz.rds"
 # - La lista con las evluaciones usando ratings: "eval_ratings.rds"
 # - La lista con las evluaciones usando topN: "eval_topN
-# - Las recomendaciones para cada objetivo junto a datos sobre el cliente: "preds_o{n}_cluster.RdS"
+# - Las recomendaciones para cada objetivo junto a datos sobre el cliente: "preds_o{n}_cluster.RDS"
 
 # En el directorio "Graficos" tan solo está la paleta, ya que los gráficos han
 # sido descargados desde la app de shiny y no desde codigo.
