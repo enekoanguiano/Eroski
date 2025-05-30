@@ -6,16 +6,16 @@ library(lubridate)
 
 matriz <- readRDS("Datos/Resultados/matriz.rds")
 tickets <- readRDS("Datos/Transformados/tickets.RDS")
-maestro <- readRDS("Datos/Originales/maestroestr.RDS")
-clientes<-readRDS("Datos/Resultados/compras_por_cliente_cluster.RDS")
-clientes<- clientes%>%select('id_cliente_enc', 'cluster')
+maestro <- readRDS("Datos/Transformados/maestro.RDS")
+clientes <- readRDS("Datos/Resultados/compras_por_cliente_cluster.RDS")
+clientes <- select(clientes, 'id_cliente_enc', 'cluster')
 
 tickets<-inner_join(tickets, clientes, by='id_cliente_enc')
 
 
 tickets_filtrado <- tickets %>% 
   filter(cluster == 1) %>% 
-  filter(cod_est %in% str_extract(colnames(matriz), "[:digit:]+")) %>% 
+  filter(cod_est %in% colnames(matriz)) %>% 
   filter(id_cliente_enc %in% rownames(matriz))
 
 tickets_asociaciones <- tickets_filtrado %>% 
@@ -42,7 +42,7 @@ df_asociaciones[] <- lapply(df_asociaciones, function(x) {
   }
 })
 
-foreign::write.arff(df_asociaciones, "Datos/Resultados/tickets_asociaciones.arff")
+#foreign::write.arff(df_asociaciones, "Datos/Resultados/tickets_asociaciones.arff")
 # Con Weka no ha dejado hacerlo por memoria, asi que se hace en R
 
 
@@ -50,9 +50,9 @@ library(arules)
 transacciones <- as(df_asociaciones, "transactions")
 
 reglas <- apriori(transacciones, parameter = list(
-  support = 0.001,  # Soporte mínimo 5%
+  support = 0.001,
   confidence = 0.7,
-  minlen = 2,      # Reglas con al menos 2 items
+  minlen = 2,
   target = "rules"
 ))
 

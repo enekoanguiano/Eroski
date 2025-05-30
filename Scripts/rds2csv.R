@@ -1,7 +1,5 @@
 # Script para guardar el archivo rds como un csv y que funcione la API
-matriz_final <- readRDS("Datos/Resultados/matriz_final.rds")
-matriz <- as(matriz_final, "matrix")
-matriz[is.na(matriz)] <- 0
+matriz <- readRDS("Datos/Resultados/matriz.rds")
 write.csv(matriz, "Datos/Transformados/matriz.csv")
 
 

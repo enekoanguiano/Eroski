@@ -40,7 +40,7 @@ elbow_plot <- plot_ly(data = elbow_df,
     margin = list(l = 60, r = 15, b = 60, t = 50),
     annotations = list(
       x = 5,  # Valor de k=5
-      y = elbow_df$tot_withinss[elbow_df$k == 5]-14000,
+      y = elbow_df$tot_withinss[elbow_df$k == 5]-18000,
       text = "K elegida",
       showarrow = FALSE,
       xanchor = "center",

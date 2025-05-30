@@ -14,6 +14,7 @@ compras_por_cliente_cluster <- readRDS("Datos/Resultados/compras_por_cliente_clu
 
 matriz <- as(matriz_final, "matrix")
 matriz[is.na(matriz)] <- 0
+saveRDS(matriz, "Datos/Resultados/matriz.rds")
 
 
 compras <- which(matriz > 0, arr.ind = TRUE)
@@ -24,7 +25,6 @@ sparse_matriz_bin <- Matrix::sparseMatrix(
   dims = dim(matriz),
   dimnames = dimnames(matriz)
 )
-saveRDS(sparse_matriz_bin, "Datos/Transformados/sparse_matriz_bin.RDS")
 
 
 
@@ -153,7 +153,7 @@ for (c in preds_o2_cluster$id_cliente_enc) {
   lista_parecidos_comprados_o2[[c]]$recomendado <- preds_o2_cluster[preds_o2_cluster$id_cliente_enc == c, "descripcion"]
   lista_parecidos_comprados_o2[[c]]$parecidos_comprados <- maestro[maestro$cod_est %in% parecidos_comprados, "descripcion"]
 }
-# EJEMPLOs PARA LA PRESENTACION
+# EJEMPLOS PARA LA PRESENTACION
 lista_parecidos_comprados_o2[[2]]
 lista_parecidos_comprados_o2[[9]]
 
@@ -203,9 +203,6 @@ excluir <- colnames(mo3)[!colnames(mo3) %in% id_objetivo3]
 
 set.seed(12); preds_o3 <- modelo_wrmf_prods_o3$predict(mo3, k = 1, items_exclude = excluir, not_recommend = NULL)
 preds_o3
-sum(attr(preds_o3,'ids') %in% id_objetivo3)
-unique(attr(preds_o3,'ids'))
-
 attr_preds_o3 <- attr(preds_o3,'ids')
 preds_o3_df <- data.frame(id_cliente_enc = rownames(attr_preds_o3), cod_est = attr_preds_o3, row.names = c())
 preds_o3_nombres <- inner_join(preds_o3_df, maestro, by = "cod_est")
@@ -304,7 +301,12 @@ preds_o4
 attr_preds_o4 <- attr(preds_o4,'ids')
 #preds_o4_df <- data.frame(id_cliente_enc = rownames(attr_preds_o4), cod_est = attr_preds_o4, row.names = c())
 
+
 # RECOMENDACIONES A MANO
+# Se decide hacerlas a mano porque con el predict se ha visto como no coge las
+# mejores puntuaciones. Además, se obtienen mejores resultados en función de si
+# los clientes habían comprado previamente el producto haciendolo mediante el
+# producto de u·v.
 just <- user_emb_o4 %*% item_emb_o4
 preds_a_mano_o4 <- c()
 
@@ -354,9 +356,7 @@ for (c in preds_o4_cluster$id_cliente_enc) {
   lista_parecidos_ultima_compra_o4[[c]]$recomendado <- preds_o4_cluster[preds_o4_cluster$id_cliente_enc == c, "descripcion"]
   lista_parecidos_ultima_compra_o4[[c]]$parecidos_comprados <- maestro[maestro$cod_est %in% parecidos_comprados, "descripcion"]
 }
-# EJEMPLOs PARA LA PRESENTACION
-lista_parecidos_ultima_compra_o4[[2]]
-lista_parecidos_ultima_compra_o4[[10]]
+lista_parecidos_ultima_compra_o4[[2]] # EJEMPLO PARA LA PRESENTACION
 
 
 # MIRAR SI LOS ITEMS RECOMENDADO LOS HA COMPRADO PREVIAMENTE
