@@ -1,6 +1,7 @@
 library(dplyr)
 library(tidyr)
 library(naniar)
+library(stringr)
 library(ggplot2)
 library(lubridate)
 library(wordcloud2)

@@ -74,6 +74,7 @@ rm(list=ls())
 required_packages <- c(
   "dplyr",
   "crayon",
+  "stringr",
   "rsparse",
   "plumber",
   "tidyr",
